@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-shelf-bg text-shelf-ink antialiased;
+}
+
+/* Общие элементы карточек и форм (мобильный first) */
+.card {
+  @apply rounded-xl border border-shelf-line bg-shelf-card p-4;
+}
+
+.input {
+  @apply w-full rounded-lg border border-shelf-line bg-white px-3 py-2 text-[15px] outline-none placeholder:text-shelf-muted focus:border-shelf-accent;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50;
+}
+
+.btn-primary {
+  @apply btn bg-shelf-accent text-white hover:opacity-90;
+}
+
+.btn-secondary {
+  @apply btn border border-shelf-line bg-white text-shelf-ink hover:bg-shelf-bg;
+}
+
+.btn-danger {
+  @apply btn bg-shelf-danger text-white hover:opacity-90;
+}
+
+.badge {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+}
