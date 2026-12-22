@@ -45,6 +45,7 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth magic li
 - **Один пользователь — одна семья** гарантируется unique-индексом `family_members_user_unique` и проверками в RPC.
 - **`completed_at` и архив** (ревью этапа 2): дата закрытия сбрасывается только при возврате дела в активный статус; архивация сохраняет её, иначе закрытая покупка теряет дату для бюджета этапа 4. Статус «Архив» не предлагается в карточке — просмотра архива в MVP нет, и дело стало бы недоступно через UI.
 - **Закрытие покупки** решает, спрашивать ли фактическую стоимость, по сохранённому `item.type`, а не по несохранённому выбору типа в форме: серверная проверка опирается на тип в БД.
+- **Вход без письма (тесты).** Ссылка из admin `generate_link` не имеет PKCE-verifier в браузере, поэтому `exchangeCodeForSession` падает (`AuthPKCECodeVerifierMissingError`) и уводит на `/login?error=auth`. Callback принимает также `?token_hash=&type=` и подтверждает через `verifyOtp`. Нюансы `generate_link`: `redirect_to` передаётся query-параметром, а не телом; URL callback должен быть в Authentication → URL Configuration → Redirect URLs. Ключ service_role — только в `.env.local` (под `.gitignore`).
 
 ## Этапы (см. ТЗ, раздел 10)
 
