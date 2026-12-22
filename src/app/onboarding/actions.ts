@@ -16,6 +16,13 @@ export async function createFamilyAction(formData: FormData): Promise<ActionResu
   }
 
   const supabase = createClient();
+  // getUser обновляет протухший токен и пишет свежие куки; без него
+  // rpc уйдёт под anon и упадёт с "not authenticated".
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти" };
+
   const { error } = await supabase.rpc("create_family", {
     family_name: familyName,
     member_display_name: displayName,
@@ -39,6 +46,11 @@ export async function joinFamilyAction(formData: FormData): Promise<ActionResult
   }
 
   const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти" };
+
   const { error } = await supabase.rpc("join_family", {
     code,
     member_display_name: displayName,
@@ -53,6 +65,7 @@ export async function joinFamilyAction(formData: FormData): Promise<ActionResult
 }
 
 function friendlyError(message: string): string {
+  if (message.includes("not authenticated")) return "Нужно войти";
   if (message.includes("уже состоит")) return "Вы уже состоите в семье";
   if (message.includes("не найден")) return "Код приглашения не найден";
   return message;

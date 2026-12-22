@@ -39,6 +39,19 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
+  // Редирект обязан нести обновлённые куки сессии: иначе браузер сохранит
+  // старый refresh-токен, и Supabase отзовёт сессию при его повторном
+  // использовании (reuse detection) — запросы уйдут под anon.
+  function redirectWithSession(pathname: string) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = pathname;
+    const response = NextResponse.redirect(redirectUrl);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      response.cookies.set(cookie);
+    });
+    return response;
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -46,15 +59,11 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   if (!user && !path.startsWith("/login") && !path.startsWith("/auth")) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
-    return NextResponse.redirect(redirectUrl);
+    return redirectWithSession("/login");
   }
 
   if (user && path.startsWith("/login")) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/";
-    return NextResponse.redirect(redirectUrl);
+    return redirectWithSession("/");
   }
 
   if (user) {
@@ -65,15 +74,11 @@ export async function updateSession(request: NextRequest) {
       .maybeSingle();
 
     if (!member && !path.startsWith("/onboarding")) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/onboarding";
-      return NextResponse.redirect(redirectUrl);
+      return redirectWithSession("/onboarding");
     }
 
     if (member && path.startsWith("/onboarding")) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/";
-      return NextResponse.redirect(redirectUrl);
+      return redirectWithSession("/");
     }
   }
 

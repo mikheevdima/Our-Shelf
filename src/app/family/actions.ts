@@ -13,6 +13,11 @@ export async function renameFamilyAction(
   if (!name) return { error: "Название не может быть пустым" };
 
   const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти" };
+
   const { error } = await supabase.rpc("rename_family", { new_name: name });
   if (error) return { error: friendlyError(error.message) };
 
@@ -24,6 +29,11 @@ export async function renameFamilyAction(
 /** Сгенерировать новый код приглашения (только владелец). */
 export async function rotateInviteCodeAction(): Promise<ActionResult & { code?: string }> {
   const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти" };
+
   const { data, error } = await supabase.rpc<string>("rotate_invite_code");
   if (error) return { error: friendlyError(error.message) };
 
@@ -36,6 +46,11 @@ export async function removeMemberAction(
   targetUserId: string,
 ): Promise<ActionResult> {
   const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти" };
+
   const { error } = await supabase.rpc("remove_member", {
     target_user_id: targetUserId,
   });
@@ -48,6 +63,11 @@ export async function removeMemberAction(
 /** Выйти из семьи. Владелец-одиночка при этом удаляет семью. */
 export async function leaveFamilyAction(): Promise<ActionResult> {
   const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти" };
+
   const { error } = await supabase.rpc("leave_family");
   if (error) return { error: friendlyError(error.message) };
 
