@@ -106,11 +106,15 @@ export function ItemCardForm({
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-shelf-muted">Статус</span>
             <select name="status" defaultValue={item.status} className="input">
-              {(Object.keys(STATUS_LABELS) as ItemStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
+              {/* Архив не предлагаем: на полке архив скрыт и просмотра архива в MVP нет.
+                  Для уже архивного дела (прямая ссылка) опция остаётся, чтобы его можно было вернуть. */}
+              {(Object.keys(STATUS_LABELS) as ItemStatus[])
+                .filter((s) => s !== "archived" || item.status === "archived")
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABELS[s]}
+                  </option>
+                ))}
             </select>
           </label>
         </div>
@@ -214,7 +218,8 @@ export function ItemCardForm({
             }}
           >
             <p className="text-sm font-medium">Закрыть «{item.title}»?</p>
-            {type === "purchase" && (
+            {/* Решение о стоимости — по сохранённому типу: сервер проверяет item.type */}
+            {item.type === "purchase" && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-shelf-muted">
                   Фактическая стоимость, ₽ (необязательно)
@@ -250,7 +255,7 @@ export function ItemCardForm({
             className="btn-primary w-full"
             disabled={pending}
             onClick={() => {
-              if (type === "purchase") setClosing(true);
+              if (item.type === "purchase") setClosing(true);
               else run(() => closeItemAction(item.id));
             }}
           >

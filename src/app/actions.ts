@@ -92,10 +92,14 @@ export async function updateItemAction(
     const status = String(formData.get("status")) as ItemStatus;
     if (!STATUSES.includes(status)) return { error: "Неизвестный статус" };
     patch.status = status;
-    patch.completed_at =
-      status === "done"
-        ? ((item as Item).completed_at ?? new Date().toISOString())
-        : null;
+    if (status === "done") {
+      patch.completed_at =
+        (item as Item).completed_at ?? new Date().toISOString();
+    } else if (status !== "archived") {
+      // Возврат в активные статусы сбрасывает дату закрытия;
+      // архивация сохраняет её — иначе закрытая покупка потеряет дату для бюджета.
+      patch.completed_at = null;
+    }
   }
 
   if (formData.has("assignee_id")) {
