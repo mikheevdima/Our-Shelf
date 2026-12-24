@@ -73,7 +73,11 @@ export async function updateSession(request: NextRequest) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!member && !path.startsWith("/onboarding")) {
+    if (
+      !member &&
+      !path.startsWith("/onboarding") &&
+      !path.startsWith("/reset-password")
+    ) {
       return redirectWithSession("/onboarding");
     }
 

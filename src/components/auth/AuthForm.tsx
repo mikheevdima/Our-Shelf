@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PasswordField } from "@/components/auth/PasswordField";
 
-type Mode = "login" | "signup";
+type Mode = "login" | "signup" | "reset";
 
 /**
- * Вход и регистрация по email и паролю.
+ * Вход и регистрация по email и паролю; сброс пароля по ссылке из письма.
  * Confirm email в Supabase отключён — signUp сразу создаёт сессию, письма не нужны.
+ * Сброс (resetPasswordForEmail) требует доставки письма — нужен SMTP для произвольных адресов.
  */
 export function AuthForm() {
   const [mode, setMode] = useState<Mode>("login");
@@ -33,6 +35,23 @@ export function AuthForm() {
     setError(null);
     setNotice(null);
     const supabase = createClient();
+
+    if (mode === "reset") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${location.origin}/auth/callback?next=/reset-password`,
+      });
+      if (error) {
+        setError(friendlyError(error.message));
+      } else {
+        // Нейтрально: не раскрываем, зарегистрирован ли адрес.
+        setNotice(
+          "Если этот адрес зарегистрирован, мы отправили письмо со ссылкой для сброса пароля.",
+        );
+      }
+      setLoading(false);
+      return;
+    }
+
     const credentials = { email: email.trim(), password };
 
     if (mode === "login") {
@@ -44,7 +63,7 @@ export function AuthForm() {
         router.refresh();
       }
     } else {
-      // Подтверждение пароля: сброса в MVP нет, опечатка иначе блокирует аккаунт.
+      // Подтверждение пароля: опечатка иначе блокирует аккаунт.
       if (password !== confirmPassword) {
         setError("Пароли не совпадают");
         setLoading(false);
@@ -68,24 +87,29 @@ export function AuthForm() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => switchMode("login")}
-          className={mode === "login" ? "btn-primary" : "btn-secondary"}
-        >
-          Вход
-        </button>
-        <button
-          type="button"
-          onClick={() => switchMode("signup")}
-          className={mode === "signup" ? "btn-primary" : "btn-secondary"}
-        >
-          Регистрация
-        </button>
-      </div>
+      {mode !== "reset" && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => switchMode("login")}
+            className={mode === "login" ? "btn-primary" : "btn-secondary"}
+          >
+            Вход
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode("signup")}
+            className={mode === "signup" ? "btn-primary" : "btn-secondary"}
+          >
+            Регистрация
+          </button>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="card flex flex-col gap-3">
+        {mode === "reset" && (
+          <h2 className="text-sm font-semibold text-shelf-muted">Сброс пароля</h2>
+        )}
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-shelf-muted">Email</span>
           <input
@@ -98,22 +122,26 @@ export function AuthForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <PasswordField
-          label="Пароль"
-          value={password}
-          onChange={setPassword}
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          placeholder="Минимум 6 символов"
-        />
 
-        {mode === "signup" && (
-          <PasswordField
-            label="Повторите пароль"
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-            autoComplete="new-password"
-            placeholder="Ещё раз"
-          />
+        {mode !== "reset" && (
+          <>
+            <PasswordField
+              label="Пароль"
+              value={password}
+              onChange={setPassword}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              placeholder="Минимум 6 символов"
+            />
+            {mode === "signup" && (
+              <PasswordField
+                label="Повторите пароль"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                autoComplete="new-password"
+                placeholder="Ещё раз"
+              />
+            )}
+          </>
         )}
 
         {error && <p className="text-sm text-shelf-danger">{error}</p>}
@@ -124,53 +152,31 @@ export function AuthForm() {
             ? "Подождите…"
             : mode === "login"
               ? "Войти"
-              : "Зарегистрироваться"}
+              : mode === "signup"
+                ? "Зарегистрироваться"
+                : "Отправить ссылку"}
         </button>
+
+        {mode === "login" && (
+          <button
+            type="button"
+            className="text-xs text-shelf-accent underline"
+            onClick={() => switchMode("reset")}
+          >
+            Забыли пароль?
+          </button>
+        )}
+        {mode === "reset" && (
+          <button
+            type="button"
+            className="text-xs text-shelf-muted underline"
+            onClick={() => switchMode("login")}
+          >
+            Вернуться ко входу
+          </button>
+        )}
       </form>
     </div>
-  );
-}
-
-/** Поле пароля с переключателем видимости (вход и регистрация). */
-function PasswordField({
-  label,
-  value,
-  onChange,
-  autoComplete,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  autoComplete: string;
-  placeholder: string;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="text-shelf-muted">{label}</span>
-      <div className="relative">
-        <input
-          type={visible ? "text" : "password"}
-          required
-          minLength={6}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-          className="input pr-20"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <button
-          type="button"
-          onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
-          aria-pressed={visible}
-          className="absolute inset-y-0 right-0 flex items-center px-3 text-xs text-shelf-muted hover:text-shelf-ink"
-        >
-          {visible ? "Скрыть" : "Показать"}
-        </button>
-      </div>
-    </label>
   );
 }
 

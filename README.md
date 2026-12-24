@@ -15,12 +15,12 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+pa
 4. Скопируйте `.env.example` → `.env.local`, заполните URL и anon key (Project Settings → API Keys).
 5. `npm install && npm run dev`
 
-> **Почта:** вход по email+пароль писем не требует. Без кастомного SMTP Supabase шлёт письма только адресам команды проекта и не чаще 2 в час — это ограничивает лишь запасной вход по ссылке и будущее восстановление пароля. Для них подключите свой SMTP (Authentication → Emails).
+> **Почта:** вход по email+пароль писем не требует. Без кастомного SMTP Supabase шлёт письма только адресам команды проекта и не чаще 2 в час — это ограничивает лишь запасной вход по ссылке и сброс пароля по письму. Для них подключите свой SMTP (Authentication → SMTP/Emails).
 
 ## Структура
 
-- `src/app` — маршруты App Router: `/login`, `/onboarding`, `/` (Полка), `/items/[id]` (карточка дела), `/today` (Сегодня), `/load` (Нагрузка), `/budget` (Бюджет), `/family`; `actions.ts` — server actions дел, `family/actions.ts`, `onboarding/actions.ts`, `budget/actions.ts` — по экранам.
-- `src/components/auth` — `AuthForm` (вход/регистрация по email+пароль), `LogoutButton`; `src/app/auth/callback` — запасной вход по ссылке (`?code=` PKCE и `?token_hash=` для `generate_link`).
+- `src/app` — маршруты App Router: `/login`, `/onboarding`, `/` (Полка), `/items/[id]` (карточка дела), `/today` (Сегодня), `/load` (Нагрузка), `/budget` (Бюджет), `/family`, `/reset-password` (новый пароль); `actions.ts` — server actions дел, `family/actions.ts`, `onboarding/actions.ts`, `budget/actions.ts` — по экранам.
+- `src/components/auth` — `AuthForm` (вход/регистрация/сброс по email), `PasswordField` (показ пароля), `ResetPasswordForm` (новый пароль), `LogoutButton`; `src/app/auth/callback` — вход по ссылке (`?code=` PKCE и `?token_hash=` для `generate_link`, `next` для сброса).
 - `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx` — graceful-ошибки и «не найдено»; `public/manifest.webmanifest` + PNG-иконки (`icon-192/512`, `icon-maskable-512`, `apple-touch-icon`) — устанавливаемый PWA.
 - `src/components/shelf` — быстрое добавление и список полки с фильтрами; `src/components/items` — карточка дела и общая строка списка `ItemRow`; `src/components/today`, `src/components/load` — экраны «Сегодня» и «Нагрузка»; `src/components/budget` — экран «Бюджет» (лимиты по категориям, траты по закрытым покупкам, превышения); `src/lib/dates.ts` — границы дней и окно «7 дней» в часовом поясе пользователя.
 - `src/middleware.ts` — обновление сессии + редиректы (не авторизован → `/login`, без семьи → `/onboarding`).
@@ -49,7 +49,7 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+pa
 - **`completed_at` и архив** (ревью этапа 2): дата закрытия сбрасывается только при возврате дела в активный статус; архивация сохраняет её, иначе закрытая покупка теряет дату для бюджета этапа 4. Статус «Архив» не предлагается в карточке — просмотра архива в MVP нет, и дело стало бы недоступно через UI.
 - **Закрытие покупки** решает, спрашивать ли фактическую стоимость, по сохранённому `item.type`, а не по несохранённому выбору типа в форме: серверная проверка опирается на тип в БД.
 - **Деньги — округление до копеек** (ревью этапа 4). `numeric(10,2)` из PostgREST приходит как JS number; суммы в `BudgetClient` округляются (`round2`) перед сравнением и выводом, иначе FP-хвосты (`3.3000000000000003 ₽`) и ложное «Превышение» при точном равенстве трат лимиту.
-- **Авторизация — email+пароль (решение 2026-12-24, вместо magic link).** `AuthForm`: `signInWithPassword` / `signUp`; «Confirm email» в Supabase отключён, поэтому `signUp` сразу возвращает сессию и письма не нужны. Если «Confirm email» вдруг включён, `signUp` не даёт сессию — форма показывает подсказку подтвердить email. Middleware/онбординг/RLS не менялись: им нужна только сессия. Сброс пароля в MVP нет (требует SMTP). На регистрации — поле «Повторите пароль» с проверкой совпадения (защита от опечатки, которая иначе блокирует аккаунт без сброса); сообщение о занятом email нейтральное и не раскрывает факт регистрации. Аккаунты, созданные раньше через magic link, пароля не имеют — пароль задаётся одноразово через admin API (`PUT /auth/v1/admin/users/{id}` с `{ password }`, service key из `.env.local`); скрипт `.qwen/tmp/set-password.mjs` (пароль из временного `.qwen/tmp/pw.txt`, файл удаляется, в чат не попадает).
+- **Авторизация — email+пароль (решение 2026-12-24, вместо magic link).** `AuthForm`: `signInWithPassword` / `signUp`; «Confirm email» в Supabase отключён, поэтому `signUp` сразу возвращает сессию и письма не нужны. Если «Confirm email» вдруг включён, `signUp` не даёт сессию — форма показывает подсказку подтвердить email. Middleware/онбординг/RLS не менялись: им нужна только сессия (исключение — `/reset-password` доступен и без семьи). **Сброс пароля** (2026-12-25): «Забыли пароль?» → `resetPasswordForEmail` (нейтральное сообщение, не раскрывает регистрацию) → ссылка из письма → callback `next=/reset-password` → recovery-сессия → `updateUser({ password })`. Требует SMTP для доставки на произвольные адреса (без него — только адреса команды); Redirect URLs должен покрывать callback с `next` (добавьте `<домен>/auth/callback*` или wildcard). На регистрации — поле «Повторите пароль» с проверкой совпадения (защита от опечатки); сообщение о занятом email нейтральное и не раскрывает факт регистрации. Аккаунты, созданные раньше через magic link, пароля не имеют — пароль задаётся одноразово через admin API (`PUT /auth/v1/admin/users/{id}` с `{ password }`, service key из `.env.local`); скрипт `.qwen/tmp/set-password.mjs` (пароль из временного `.qwen/tmp/pw.txt`, файл удаляется, в чат не попадает).
 - **Вход без письма (запасной/тесты).** Ссылка из admin `generate_link` не имеет PKCE-verifier в браузере, поэтому `exchangeCodeForSession` падает (`AuthPKCECodeVerifierMissingError`) и уводит на `/login?error=auth`. Callback принимает также `?token_hash=&type=` и подтверждает через `verifyOtp`. Нюансы `generate_link`: `redirect_to` передаётся query-параметром, а не телом; URL callback должен быть в Authentication → URL Configuration → Redirect URLs. Ключ service_role — только в `.env.local` (под `.gitignore`).
 
 ## Этапы (см. ТЗ, раздел 10)
@@ -138,3 +138,14 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+pa
 6. **Критерий 11:** `npm run typecheck` и `npm run build` без ошибок TypeScript.
 
 > Поиск по названию и realtime-обновление полки — отложены (Should ТЗ, решение 2026-12-24); критерий 3 выполняется обновлением страницы.
+
+## Проверка вручную (Сброс пароля)
+
+> Предпосылки: для доставки на произвольные адреса — кастомный SMTP (Authentication → SMTP/Emails); без него письма доходят только адресам команды Supabase (2/час). Redirect URLs должен покрывать callback с `next` (`<домен>/auth/callback*` или wildcard).
+
+1. `/login` → «Вход» → «Забыли пароль?» → режим «Сброс»: ввести email → «Отправить ссылку» → нейтральное сообщение «Если этот адрес зарегистрирован, мы отправили письмо…» (регистрация не раскрывается).
+2. Открыть письмо → ссылка восстановления (в том же браузере) → callback → редирект на `/reset-password` (recovery-сессия).
+3. `/reset-password`: новый пароль + «Повторите пароль» → «Сохранить пароль» → редирект на полку. Вход с новым паролем работает; старый пароль больше не подходит.
+4. Несовпадающие пароли → «Пароли не совпадают»; истёкшая/недействительная ссылка → понятная ошибка со ссылкой запросить новую.
+5. Без сессии `/reset-password` → редирект на `/login`; пользователь без семьи на `/reset-password` не уводится на онбординг.
+6. `npm run typecheck` и `npm run build` проходят без ошибок TypeScript.
