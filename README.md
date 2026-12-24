@@ -5,21 +5,22 @@
 
 ## Стек
 
-Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth magic link, Postgres, RLS) · Vercel.
+Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+password, Postgres, RLS) · Vercel.
 
 ## Быстрый старт
 
 1. Создайте проект на [supabase.com](https://supabase.com).
 2. Выполните миграции из `supabase/migrations/` по порядку (SQL Editor или `supabase db push`).
-3. В Auth → URL Configuration задайте Site URL и добавьте `http://localhost:3000/auth/callback` (и прод-домен) в Redirect URLs; включите провайдер Email (magic link).
-4. Скопируйте `.env.example` → `.env.local`, заполните URL и anon key (Project Settings → API).
+3. В Authentication → Providers → Email включите провайдер Email и **отключите «Confirm email»** — тогда регистрация сразу создаёт сессию и письма для входа не нужны. Site URL и Redirect URLs (`http://localhost:3000/auth/callback` + прод-домен) задайте в Auth → URL Configuration — они нужны для запасного входа по ссылке (magic link / `generate_link`).
+4. Скопируйте `.env.example` → `.env.local`, заполните URL и anon key (Project Settings → API Keys).
 5. `npm install && npm run dev`
 
-> **Почта:** без кастомного SMTP Supabase шлёт письма только адресам команды проекта и не чаще 2 в час. Для теста с произвольными адресами подключите свой SMTP (Authentication → Emails).
+> **Почта:** вход по email+пароль писем не требует. Без кастомного SMTP Supabase шлёт письма только адресам команды проекта и не чаще 2 в час — это ограничивает лишь запасной вход по ссылке и будущее восстановление пароля. Для них подключите свой SMTP (Authentication → Emails).
 
 ## Структура
 
 - `src/app` — маршруты App Router: `/login`, `/onboarding`, `/` (Полка), `/items/[id]` (карточка дела), `/today` (Сегодня), `/load` (Нагрузка), `/budget`, `/family`; `actions.ts` — server actions дел, `family/actions.ts`, `onboarding/actions.ts` — по экранам.
+- `src/components/auth` — `AuthForm` (вход/регистрация по email+пароль), `LogoutButton`; `src/app/auth/callback` — запасной вход по ссылке (`?code=` PKCE и `?token_hash=` для `generate_link`).
 - `src/components/shelf` — быстрое добавление и список полки с фильтрами; `src/components/items` — карточка дела и общая строка списка `ItemRow`; `src/components/today`, `src/components/load` — экраны «Сегодня» и «Нагрузка»; `src/lib/dates.ts` — границы дней и окно «7 дней» в часовом поясе пользователя.
 - `src/middleware.ts` — обновление сессии + редиректы (не авторизован → `/login`, без семьи → `/onboarding`).
 - `src/lib/supabase` — клиенты SSR/browser/middleware.
@@ -34,7 +35,8 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth magic li
 
 - Vercel, автодеплой из GitHub (`main`). Продакшен: <https://our-shelf-alpha.vercel.app>.
 - Переменные `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` должны быть заданы в проекте Vercel **до сборки**.
-- В Supabase Auth Site URL и Redirect URLs должны включать прод-домен, иначе magic link не работает.
+- В Supabase Auth Site URL и Redirect URLs должны включать прод-домен, иначе запасной вход по ссылке (magic link / `generate_link`) не работает. Вход по email+пароль от Redirect URLs не зависит.
+- В Supabase Auth провайдер Email включён, «Confirm email» отключён — регистрация без писем.
 
 ## Архитектурные заметки (грабли)
 
@@ -45,7 +47,8 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth magic li
 - **Один пользователь — одна семья** гарантируется unique-индексом `family_members_user_unique` и проверками в RPC.
 - **`completed_at` и архив** (ревью этапа 2): дата закрытия сбрасывается только при возврате дела в активный статус; архивация сохраняет её, иначе закрытая покупка теряет дату для бюджета этапа 4. Статус «Архив» не предлагается в карточке — просмотра архива в MVP нет, и дело стало бы недоступно через UI.
 - **Закрытие покупки** решает, спрашивать ли фактическую стоимость, по сохранённому `item.type`, а не по несохранённому выбору типа в форме: серверная проверка опирается на тип в БД.
-- **Вход без письма (тесты).** Ссылка из admin `generate_link` не имеет PKCE-verifier в браузере, поэтому `exchangeCodeForSession` падает (`AuthPKCECodeVerifierMissingError`) и уводит на `/login?error=auth`. Callback принимает также `?token_hash=&type=` и подтверждает через `verifyOtp`. Нюансы `generate_link`: `redirect_to` передаётся query-параметром, а не телом; URL callback должен быть в Authentication → URL Configuration → Redirect URLs. Ключ service_role — только в `.env.local` (под `.gitignore`).
+- **Авторизация — email+пароль (решение 2026-12-24, вместо magic link).** `AuthForm`: `signInWithPassword` / `signUp`; «Confirm email» в Supabase отключён, поэтому `signUp` сразу возвращает сессию и письма не нужны. Если «Confirm email» вдруг включён, `signUp` не даёт сессию — форма показывает подсказку подтвердить email. Middleware/онбординг/RLS не менялись: им нужна только сессия. Сброс пароля в MVP нет (требует SMTP). Аккаунты, созданные раньше через magic link, пароля не имеют — пароль задаётся одноразово через admin API (`PUT /auth/v1/admin/users/{id}` с `{ password }`, service key из `.env.local`); скрипт `.qwen/tmp/set-password.mjs` (пароль из временного `.qwen/tmp/pw.txt`, файл удаляется, в чат не попадает).
+- **Вход без письма (запасной/тесты).** Ссылка из admin `generate_link` не имеет PKCE-verifier в браузере, поэтому `exchangeCodeForSession` падает (`AuthPKCECodeVerifierMissingError`) и уводит на `/login?error=auth`. Callback принимает также `?token_hash=&type=` и подтверждает через `verifyOtp`. Нюансы `generate_link`: `redirect_to` передаётся query-параметром, а не телом; URL callback должен быть в Authentication → URL Configuration → Redirect URLs. Ключ service_role — только в `.env.local` (под `.gitignore`).
 
 ## Этапы (см. ТЗ, раздел 10)
 
@@ -53,13 +56,14 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth magic li
 - [x] **Этап 1. Семья**: создание семьи, код приглашения (копирование, перевыпуск), вступление по коду, список участников, удаление участника (владелец), выход из семьи, переименование семьи. Миграции `0003_family.sql`, `0004_fix_rls.sql`, `0005_create_family_definer.sql`.
 - [x] **Этап 2. Полка**: быстрое добавление «Что нужно?» (тип `task`, статус `new`), фильтры (тип, статус, ответственный), группы «Просрочено / Новые / В работе / Готово», карточка `/items/[id]` (редактирование, назначение, смена статуса, закрытие с фактической стоимостью для покупок, удаление владельцем). Новых миграций не потребовалось — схема и RLS готовы с этапа 0.
 - [x] **Этап 3. Сегодня и нагрузка**: «Сегодня» — группы «Просрочено / На сегодня / Ближайшие 7 дней» (только открытые дела; просрочка — как на полке, срок раньше текущего момента; границы дней — в часовом поясе пользователя; дела без срока не показываются, только счётчик со ссылкой на полку). «Нагрузка» (`/load`, пятая вкладка нижней навигации) — таблица участник → открытые дела → минуты за неделю: сумма оценок времени открытых дел со сроком в окне «просрочка + сегодня + 7 дней»; строка «Без ответственного»; сортировка по убыванию нагрузки. Новых миграций не потребовалось.
+- [x] **Авторизация: email+пароль** (2026-12-24, отдельное решение вместо magic link): `AuthForm` (вход/регистрация), «Confirm email» отключён в Supabase, пароль существующему аккаунту задан через admin API. Callback и `generate_link` оставлены как запасной/тестовый вход. Сброс пароля — вне MVP (нужен SMTP). Миграций нет.
 - [ ] Этап 4. Бюджет.
 - [ ] Этап 5. Полировка (PWA-манифест уже добавлен заготовкой).
 
 ## Проверка вручную (Этап 0)
 
 1. Открыть `/` → редирект на `/login`.
-2. Ввести email → получить письмо → войти → редирект на `/onboarding`.
+2. Зарегистрироваться (email + пароль) → редирект на `/onboarding` (письма не нужны, «Confirm email» отключён).
 3. Создать семью → попасть на «Полку» (пустая), увидеть код приглашения во вкладке «Семья».
 4. `npm run build` проходит без ошибок TypeScript.
 
@@ -96,4 +100,16 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth magic li
 4. «Нагрузка» (вкладка ⚖️): у каждого участника — число его открытых дел и сумма минут дел со сроком в окне «просрочка + сегодня + 7 дней» (дело через 10 дней и дело без срока в минуты не входят); неназначенные дела — в строке «Без ответственного»; участники отсортированы по убыванию нагрузки (критерий 9).
 5. Второй аккаунт семьи видит те же группы и ту же таблицу после обновления страницы.
 6. Ширина 360px: пять вкладок нижней навигации и таблица нагрузки не ломаются (таблица при необходимости прокручивается горизонтально).
+7. `npm run typecheck` и `npm run build` проходят без ошибок TypeScript.
+
+## Проверка вручную (Авторизация email+пароль)
+
+> Предварительно: в Supabase Authentication → Email включён провайдер и **отключён «Confirm email»**.
+
+1. `/login` → вкладка «Регистрация»: новый email + пароль (≥ 6 символов) → «Зарегистрироваться» → сразу редирект на `/onboarding` (письмо не приходит и не нужно).
+2. Создать семью → «Полка». «Выйти» → `/login`.
+3. Вкладка «Вход»: тот же email + пароль → «Войти» → редирект на «Полку» той же семьи.
+4. Неверный пароль → «Неверный email или пароль»; повторная регистрация того же email → «Этот email уже зарегистрирован — войдите».
+5. Существующий аккаунт (пароль задан через `set-password.mjs`) → вход email+пароль → прежние данные семьи на месте.
+6. Ширина 360px: переключатель «Вход/Регистрация» и поля не ломаются.
 7. `npm run typecheck` и `npm run build` проходят без ошибок TypeScript.

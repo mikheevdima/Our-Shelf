@@ -1,4 +1,4 @@
-import { MagicLinkForm } from "@/components/auth/MagicLinkForm";
+import { AuthForm } from "@/components/auth/AuthForm";
 
 export default function LoginPage() {
   return (
@@ -9,9 +9,9 @@ export default function LoginPage() {
           Семейный учёт потребностей и дел
         </p>
       </header>
-      <MagicLinkForm />
+      <AuthForm />
       <p className="text-center text-xs text-shelf-muted">
-        Мы отправим письмо со ссылкой — пароли не нужны.
+        Вход по email и паролю. Письма для входа не нужны.
       </p>
     </div>
   );

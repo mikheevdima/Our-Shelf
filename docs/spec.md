@@ -1,7 +1,7 @@
 # ТЗ: «Наша полка» — MVP
 
 Версия: 0.2
-Статус: в реализации — этапы 0–3 выполнены (актуальный статус и проверки: README.md)
+Статус: в реализации — этапы 0–3 выполнены; авторизация переведена на email+пароль (решение 2026-12-24, вместо magic link). Актуальный статус и проверки: README.md
 Формат: документ для вайбкодинга, хранить в `docs/spec.md`
 
 ---
@@ -101,7 +101,7 @@
 
 ### Онбординг
 
-- Вход по email.
+- Вход по email и паролю (регистрация и вход; подтверждение email отключено, письма для входа не нужны).
 - Создать семью.
 - Вступить по коду приглашения.
 
@@ -231,7 +231,7 @@ budget_limits (
 
 - **Next.js App Router + TypeScript**
 - **Tailwind CSS + shadcn/ui**
-- **Supabase**: Postgres, Auth magic link, RLS
+- **Supabase**: Postgres, Auth email+password (Confirm email отключён), RLS
 - **Vercel** для деплоя
 - **PWA manifest** без сложного service worker в MVP
 
