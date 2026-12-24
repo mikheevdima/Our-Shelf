@@ -19,9 +19,9 @@ export default async function ShelfPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">{family.name}</h1>
-        <span className="text-xs text-shelf-muted">
+      <header className="flex items-baseline justify-between gap-2">
+        <h1 className="min-w-0 truncate text-xl font-bold">{family.name}</h1>
+        <span className="shrink-0 text-xs text-shelf-muted">
           участников: {members.length}
         </span>
       </header>

@@ -32,7 +32,7 @@ export default async function ItemPage({
         <Link href="/" className="text-sm text-shelf-accent underline">
           ← Полка
         </Link>
-        <h1 className="mt-1 text-xl font-bold">{item.title}</h1>
+        <h1 className="mt-1 break-words text-xl font-bold">{item.title}</h1>
         <p className="mt-0.5 text-xs text-shelf-muted">
           {TYPE_LABELS[item.type]} · добавил(а) {authorName} ·{" "}
           {new Date(item.created_at).toLocaleDateString("ru-RU")}
