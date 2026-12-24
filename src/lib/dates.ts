@@ -1,5 +1,3 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** Начало сегодняшнего дня в часовом поясе пользователя. */
 export function startOfToday(now: number): number {
   const d = new Date(now);
@@ -13,11 +11,16 @@ export function startOfToday(now: number): number {
  */
 export function todayWindow(now: number) {
   const dayStart = startOfToday(now);
+  // Календарные сутки, а не +24ч: на DST-переходе день длится 23 или 25 часов.
+  const todayEnd = new Date(dayStart);
+  todayEnd.setDate(todayEnd.getDate() + 1);
+  const weekEnd = new Date(dayStart);
+  weekEnd.setDate(weekEnd.getDate() + 8);
   return {
     now,
     dayStart,
-    todayEnd: dayStart + DAY_MS,
-    weekEnd: dayStart + 8 * DAY_MS,
+    todayEnd: todayEnd.getTime(),
+    weekEnd: weekEnd.getTime(),
   };
 }
 

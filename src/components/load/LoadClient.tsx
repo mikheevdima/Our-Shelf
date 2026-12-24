@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { dueTime, formatMinutes, todayWindow } from "@/lib/dates";
 import type { FamilyMember, Item } from "@/types";
 
@@ -17,7 +18,22 @@ export function LoadClient({
   members: FamilyMember[];
   meId: string;
 }) {
-  const { weekEnd } = todayWindow(Date.now());
+  // Окно недели зависит от TZ браузера, а сервер рендерит в UTC.
+  // Считаем только после монтирования — иначе hydration mismatch.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+  }, []);
+
+  if (now == null) {
+    return (
+      <div className="card border-dashed text-sm text-shelf-muted">
+        Загрузка…
+      </div>
+    );
+  }
+
+  const { weekEnd } = todayWindow(now);
 
   const minutesInWindow = (list: Item[]) =>
     list.reduce((sum, i) => {

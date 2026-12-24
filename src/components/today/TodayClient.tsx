@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ItemRow } from "@/components/items/ItemRow";
 import { dueTime, todayWindow } from "@/lib/dates";
 import type { FamilyMember, Item } from "@/types";
@@ -16,7 +17,22 @@ export function TodayClient({
   items: Item[];
   members: FamilyMember[];
 }) {
-  const { now, todayEnd, weekEnd } = todayWindow(Date.now());
+  // Границы дней зависят от TZ браузера, а сервер рендерит в UTC.
+  // Группы считаем только после монтирования — иначе hydration mismatch.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+  }, []);
+
+  if (now == null) {
+    return (
+      <div className="card border-dashed text-sm text-shelf-muted">
+        Загрузка…
+      </div>
+    );
+  }
+
+  const { todayEnd, weekEnd } = todayWindow(now);
 
   const overdue = items.filter((i) => {
     const t = dueTime(i);
