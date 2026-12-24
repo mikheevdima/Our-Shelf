@@ -1,17 +1,39 @@
+import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
+import { BudgetClient } from "@/components/budget/BudgetClient";
+import type { BudgetLimit, Item } from "@/types";
 
 export const metadata = { title: "Бюджет — Наша полка" };
 
 export default async function BudgetPage() {
-  await requireFamily();
+  const { family, members } = await requireFamily();
+  const supabase = createClient();
+
+  // Лимиты — все месяцы (выбор месяца на клиенте). Траты — закрытые покупки
+  // с фактической стоимостью и датой закрытия (архив сохраняет completed_at).
+  const [{ data: limits }, { data: purchases }] = await Promise.all([
+    supabase.from("budget_limits").select("*").order("category"),
+    supabase
+      .from("items")
+      .select("*")
+      .eq("type", "purchase")
+      .in("status", ["done", "archived"])
+      .not("actual_cost", "is", null)
+      .not("completed_at", "is", null)
+      .order("completed_at", { ascending: false }),
+  ]);
 
   return (
-    <div className="flex flex-col gap-4 pt-6">
-      <h1 className="text-xl font-bold">Бюджет</h1>
-      <div className="card border-dashed text-sm text-shelf-muted">
-        Экран появится на этапе 4: лимиты по категориям, траты по закрытым
-        покупкам, подсветка превышений.
-      </div>
+    <div className="flex flex-col gap-4">
+      <header>
+        <h1 className="text-xl font-bold">Бюджет</h1>
+        <p className="mt-0.5 text-xs text-shelf-muted">{family.name}</p>
+      </header>
+      <BudgetClient
+        limits={(limits ?? []) as BudgetLimit[]}
+        purchases={(purchases ?? []) as Item[]}
+        members={members}
+      />
     </div>
   );
 }
