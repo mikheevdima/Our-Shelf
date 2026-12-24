@@ -98,34 +98,22 @@ export function AuthForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-shelf-muted">Пароль</span>
-          <input
-            type="password"
-            required
-            minLength={6}
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            placeholder="Минимум 6 символов"
-            className="input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <PasswordField
+          label="Пароль"
+          value={password}
+          onChange={setPassword}
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          placeholder="Минимум 6 символов"
+        />
 
         {mode === "signup" && (
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-shelf-muted">Повторите пароль</span>
-            <input
-              type="password"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              placeholder="Ещё раз"
-              className="input"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </label>
+          <PasswordField
+            label="Повторите пароль"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            autoComplete="new-password"
+            placeholder="Ещё раз"
+          />
         )}
 
         {error && <p className="text-sm text-shelf-danger">{error}</p>}
@@ -140,6 +128,49 @@ export function AuthForm() {
         </button>
       </form>
     </div>
+  );
+}
+
+/** Поле пароля с переключателем видимости (вход и регистрация). */
+function PasswordField({
+  label,
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  placeholder: string;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      <span className="text-shelf-muted">{label}</span>
+      <div className="relative">
+        <input
+          type={visible ? "text" : "password"}
+          required
+          minLength={6}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          className="input pr-20"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-xs text-shelf-muted hover:text-shelf-ink"
+        >
+          {visible ? "Скрыть" : "Показать"}
+        </button>
+      </div>
+    </label>
   );
 }
 
