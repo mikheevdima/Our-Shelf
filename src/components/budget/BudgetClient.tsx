@@ -16,6 +16,12 @@ function monthKeyOf(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+// numeric(10,2) из PostgREST приходит как JS number: суммы без округления
+// дают FP-хвосты и ложное «Превышение» при точном равенстве трат лимиту.
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 /**
  * «Бюджет»: лимиты по категориям на месяц, траты по закрытым покупкам,
  * подсветка превышений. Месяц считается в часовом поясе пользователя;
@@ -100,7 +106,9 @@ export function BudgetClient({
     return a.localeCompare(b, "ru");
   });
 
-  const totalSpent = monthPurchases.reduce((s, p) => s + (p.actual_cost ?? 0), 0);
+  const totalSpent = round2(
+    monthPurchases.reduce((s, p) => s + (p.actual_cost ?? 0), 0),
+  );
 
   const knownCategories = Array.from(
     new Set([
@@ -165,9 +173,9 @@ export function BudgetClient({
       ) : (
         <ul className="flex flex-col gap-2">
           {categories.map((cat) => {
-            const spent = spentByCategory.get(cat) ?? 0;
+            const spent = round2(spentByCategory.get(cat) ?? 0);
             const limitRow = limitByCategory.get(cat);
-            const limit = limitRow?.limit_amount;
+            const limit = limitRow ? round2(limitRow.limit_amount) : undefined;
             const over = limit != null && spent > limit;
             return (
               <li
@@ -317,7 +325,7 @@ export function BudgetClient({
                       </p>
                     </div>
                     <span className="shrink-0 font-semibold">
-                      {p.actual_cost} ₽
+                      {round2(p.actual_cost ?? 0)} ₽
                     </span>
                   </div>
                 </Link>
