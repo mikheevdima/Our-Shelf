@@ -7,6 +7,7 @@ import clsx from "clsx";
 const TABS = [
   { href: "/", label: "Полка", icon: "🗂️" },
   { href: "/today", label: "Сегодня", icon: "📅" },
+  { href: "/load", label: "Нагрузка", icon: "⚖️" },
   { href: "/budget", label: "Бюджет", icon: "💰" },
   { href: "/family", label: "Семья", icon: "🏠" },
 ];
@@ -21,7 +22,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md border-t border-shelf-line bg-shelf-card">
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {TABS.map((tab) => {
           const active =
             tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);

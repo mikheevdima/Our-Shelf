@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ItemRow } from "@/components/items/ItemRow";
 import {
   STATUS_LABELS,
   TYPE_LABELS,
@@ -26,9 +26,6 @@ export function ShelfClient({
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
-
-  const memberName = (userId: string | null) =>
-    members.find((m) => m.user_id === userId)?.display_name ?? "—";
 
   const filtered = useMemo(
     () =>
@@ -139,30 +136,11 @@ export function ShelfClient({
               <ul className="flex flex-col gap-2">
                 {g.items.map((item) => (
                   <li key={item.id}>
-                    <Link
-                      href={`/items/${item.id}`}
-                      className="card block hover:border-shelf-accent"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{item.title}</p>
-                          <p className="mt-0.5 text-xs text-shelf-muted">
-                            {TYPE_LABELS[item.type]} · {memberName(item.assignee_id)}
-                            {item.due_at && (
-                              <span className={isOverdue(item) ? "text-shelf-danger" : undefined}>
-                                {" "}· до {new Date(item.due_at).toLocaleDateString("ru-RU")}
-                              </span>
-                            )}
-                            {item.estimated_cost != null && (
-                              <> · ≈{item.estimated_cost} ₽</>
-                            )}
-                          </p>
-                        </div>
-                        <span className="badge shrink-0 bg-shelf-bg text-shelf-muted">
-                          {STATUS_LABELS[item.status]}
-                        </span>
-                      </div>
-                    </Link>
+                    <ItemRow
+                      item={item}
+                      members={members}
+                      danger={isOverdue(item)}
+                    />
                   </li>
                 ))}
               </ul>

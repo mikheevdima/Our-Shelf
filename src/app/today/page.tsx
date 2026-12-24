@@ -1,17 +1,24 @@
+import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
+import { TodayClient } from "@/components/today/TodayClient";
+import type { Item } from "@/types";
 
 export const metadata = { title: "Сегодня — Наша полка" };
 
 export default async function TodayPage() {
-  await requireFamily();
+  const { members } = await requireFamily();
+  const supabase = createClient();
+
+  const { data: items } = await supabase
+    .from("items")
+    .select("*")
+    .in("status", ["new", "planned", "in_progress"])
+    .order("due_at", { ascending: true, nullsFirst: false });
 
   return (
-    <div className="flex flex-col gap-4 pt-6">
+    <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">Сегодня</h1>
-      <div className="card border-dashed text-sm text-shelf-muted">
-        Экран появится на этапе 3: просроченные, дела на сегодня и на
-        ближайшие 7 дней.
-      </div>
+      <TodayClient items={(items ?? []) as Item[]} members={members} />
     </div>
   );
 }
