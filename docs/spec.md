@@ -339,3 +339,260 @@ CRUD `items`, быстрое добавление, фильтры, карточ�
 - Хранить ТЗ в `docs/spec.md`, чтобы AI всегда видел контекст.
 - Для спорных функций — сначала MVP, потом отдельный этап.
 - Если AI предлагает чат, голосования, мультисемейность или детские аккаунты — отклонять как вне MVP.
+
+---
+
+## 13. Цветовая тема
+
+**Статус:** реализовано (2026-12-29). Требования согласованы 2026-12-28; реализация — `src/lib/theme.ts`, `src/components/theme/*`, `src/app/globals.css`, `tailwind.config.js`, `src/app/layout.tsx`, секция «Настройки» в `src/app/family/page.tsx`.
+
+### 13.1. Размещение в UI
+
+Настройка выбора цветовой темы размещается на существующем экране **/family** (`src/app/family/page.tsx`), в новой секции **«Настройки»** — после секций «Участники», «Код приглашения» и до секции выхода из семьи. Доступна всем участникам семьи (роли: владелец, участник).
+
+- **НЕ** добавляется новая вкладка в `BottomNav` (состав вкладок: Полка, Сегодня, Нагрузка, Бюджет, Семья — не меняется).
+- **НЕ** создаётся отдельный маршрут (нет `/settings`, нет `/theme`).
+
+### 13.2. Варианты тем
+
+Ровно три варианта выбора:
+
+| Значение | Метка | Поведение |
+|---|---|---|
+| `"light"` | Светлая | Всегда светлая палитра (значения — в 13.6) |
+| `"dark"` | Тёмная | Всегда тёмная палитра (значения — в 13.6) |
+| `"system"` | Системная | Следует `prefers-color-scheme` ОС; автоматически обновляется при смене системной темы |
+
+### 13.3. Поведение по умолчанию
+
+- При **отсутствии** сохранённого выбора (первый визит, очищен localStorage) используется **«Светлая»**.
+- **«Системная»** читает `window.matchMedia('(prefers-color-scheme: dark)')` и подписывается на изменение через `addEventListener('change', ...)`; при переключении системной темы ОС тема приложения обновляется без перезагрузки. Подписка глобальная (`ThemeSync` в корневом layout), поэтому работает на любом экране, а не только на `/family`. Если `matchMedia` недоступен — «Светлая».
+- **Явный выбор** «Светлой» или «Тёмной» отключает следование системе: `matchMedia`-слушатель удаляется (`updateMediaListener` в `src/lib/theme.ts`), последующие изменения темы ОС на приложение не влияют.
+
+### 13.4. Хранение
+
+- Ключ: **`our-shelf-theme`** в `localStorage`.
+- Допустимые значения: `"light"`, `"dark"`, `"system"`.
+- **БЕЗ** базы данных, серверных действий, миграций Supabase и cookie.
+- **Немедленное применение:** смена темы через переключатель применяется мгновенно, без перезагрузки страницы (`setThemePreference`: запись в localStorage → `data-theme` → уведомление подписчиков `useSyncExternalStore`).
+- **Сохранение:** значение доступно после `reload`, навигации между страницами и закрытия/открытия браузера.
+- **Отказоустойчивость:** при недоступном `localStorage` (private browsing с ограничениями, ошибка SecurityError), некорректном значении (не `"light"`/`"dark"`/`"system"`) или повреждённых данных — откат к **«Светлой»**. Все обращения к `localStorage` обёрнуты в try/catch (inline-скрипт, чтение, запись); если записать выбор не удалось, он действует в памяти до перезагрузки.
+- **Другая вкладка:** событие `storage` по ключу `our-shelf-theme` подхватывает новый выбор без перезагрузки (дополнительно к reload/навигации).
+
+### 13.5. Применение темы
+
+#### 13.5.1. Механизм
+
+Тема применяется через **CSS-переменные** на data-атрибуте `<html>`:
+
+- `<html data-theme="light">` — светлая палитра.
+- `<html data-theme="dark">` — тёмная палитра.
+
+Переменные определяются в `src/app/globals.css`:
+
+```css
+:root,
+[data-theme="light"] {
+  --color-bg: #faf9f7;
+  --color-card: #ffffff;
+  --color-line: #e7e5e0;
+  --color-control: #8a857c;
+  --color-ink: #1c1b18;
+  --color-muted: #6f6b62;
+  --color-accent: #7a5c3e;
+  --color-danger: #b3402f;
+  --color-ok: #3f7d4f;
+  --color-on-solid: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-bg: #1a1917;
+  --color-card: #252320;
+  --color-line: #3a3732;
+  --color-control: #7d7970;
+  --color-ink: #e8e6e1;
+  --color-muted: #a09d96;
+  --color-accent: #c4a07a;
+  --color-danger: #e07060;
+  --color-ok: #5fa870;
+  --color-on-solid: #1a1917;
+  color-scheme: dark;
+}
+```
+
+`color-scheme` выставляется в обоих блоках (`light` / `dark`): нативные элементы управления (radio, checkbox, скроллбары) следуют выбранной теме.
+
+**Палитра `shelf.*` в `tailwind.config.js` переведена на CSS-переменные**: `bg: "var(--color-bg)"`, `card`, `line`, `control`, `ink`, `muted`, `accent`, `danger`, `ok`, `"on-solid"`. Поэтому все утилиты `bg-shelf-*`, `text-shelf-*`, `border-shelf-*`, `ring-shelf-*`, `ring-offset-shelf-*`, `accent-shelf-*`, `placeholder:text-shelf-muted`, `hover:border-shelf-accent` — и в JSX, и в `@apply` — автоматически следуют выбранной теме. HEX-значения палитры теперь хранятся только в `globals.css` (раздел 13.6), а не в JSX и не в конфиге Tailwind.
+
+Базовые классы в `src/app/globals.css`:
+
+```css
+body {
+  @apply bg-shelf-bg text-shelf-ink antialiased; /* var(--color-bg), var(--color-ink) */
+}
+.card {
+  @apply rounded-xl border border-shelf-line bg-shelf-card p-4;
+}
+.input {
+  @apply w-full rounded-lg border border-shelf-control bg-shelf-card px-3 py-2 text-[15px] text-shelf-ink outline-none placeholder:text-shelf-muted focus:border-shelf-accent;
+}
+.btn-primary {
+  @apply btn bg-shelf-accent text-shelf-on-solid hover:opacity-90;
+}
+.btn-secondary {
+  @apply btn border border-shelf-control bg-shelf-card text-shelf-ink hover:bg-shelf-bg;
+}
+.btn-danger {
+  @apply btn bg-shelf-danger text-shelf-on-solid hover:opacity-90;
+}
+```
+
+- Хардкоды `bg-white` в `.input` и `.btn-secondary` заменены на `bg-shelf-card` (`var(--color-card)`).
+- Хардкоды `text-white` на сплошной заливке accent/danger заменены на `text-shelf-on-solid` (`var(--color-on-solid)`): в светлой теме это `#ffffff`, в тёмной — `#1a1917`. Иначе белый текст на светлых акцентах тёмной палитры не проходит 4.5:1. Затронуты `.btn-primary`, `.btn-danger` и бейдж «Превышение» в `src/components/budget/BudgetClient.tsx`.
+- Границы интерактивных элементов (`.input`, `.btn-secondary`) используют `--color-control` (≥3:1 к фону в обеих темах); `--color-line` остаётся для декоративных границ (`.card`).
+- `viewport.themeColor` в `layout.tsx` задан парой `meta name="theme-color"` с `media="(prefers-color-scheme: light)"` → `#faf9f7` и `media="(prefers-color-scheme: dark)"` → `#1a1917`, чтобы панель браузера не оставалась светло-бежевой в тёмной теме ОС.
+
+#### 13.5.2. Инициализация до первой отрисовки
+
+`THEME_INIT_SCRIPT` (`src/lib/theme.ts`) вставляется в `<head>` корневого `layout.tsx` как **блокирующий синхронный inline-скрипт** (`<script dangerouslySetInnerHTML>`), который:
+
+1. Читает `localStorage.getItem('our-shelf-theme')` в try/catch; недоступный `localStorage` → «Светлая».
+2. Допускает только `"light"`, `"dark"`, `"system"`; любое другое значение → «Светлая». `"system"` разрешается через `window.matchMedia('(prefers-color-scheme: dark)')` (нет `matchMedia` → «Светлая»).
+3. Выставляет `document.documentElement.setAttribute('data-theme', 'light' | 'dark')`.
+4. Выполняется синхронно, до отрисовки тела страницы.
+5. Ничего не выбрасывает наружу: при любой ошибке выставляется `data-theme="light"`.
+
+Это исключает **вспышку светлой темы** (flash of light theme) при загрузке страницы с сохранённой тёмной темой.
+
+Гидратация:
+
+- Серверная разметка `<html>` **не содержит** `data-theme`: до выполнения скрипта действует светлая палитра из `:root`, а скрипт в `<head>` успевает выставить атрибут до первой отрисовки тела. Атрибут не рендерится React-ом (его меняют только скрипт и клиентский стор), поэтому расхождения «сервер/клиент» по нему нет; на `<html>` дополнительно стоит `suppressHydrationWarning`.
+- Клиентский стор (`src/lib/theme.ts`; подписка через `useSyncExternalStore` в `src/components/theme/useTheme.ts`) при гидратации отдаёт серверный снимок «Светлая» (`getServerThemeSnapshot`), а сразу после гидратации переходит на актуальный снимок из `localStorage`/`matchMedia`. Разметка переключателя при гидратации совпадает с серверной — предупреждений нет.
+- `ThemeSync` (`src/components/theme/ThemeSync.tsx`) смонтирован в корневом layout и в `global-error.tsx`; он держит глобальную подписку на тему на всё время жизни документа: `matchMedia('change')` активен, только пока выбрана «Системная», `storage` — для синхронизации между вкладками.
+- После выбора «Тёмной»/«Системной» на `/family` и перехода на другие экраны `data-theme` сохраняется на `<html>` (корневой layout не перемонтируется); после reload его снова выставляет inline-скрипт до первой отрисовки.
+
+#### 13.5.3. Покрытие экранов
+
+Тема применяется ко **всем** экранам приложения без исключений:
+
+- `/login` (вход)
+- `/onboarding` (создание/вступление в семью)
+- `/reset-password` (сброс пароля)
+- `/` (Полка — главный экран)
+- `/items/[id]` (карточка дела)
+- `/today` (Сегодня)
+- `/load` (Нагрузка)
+- `/budget` (Бюджет)
+- `/family` (Семья / Настройки)
+- `not-found.tsx` (страница не найдена)
+- `error.tsx` (ошибка загрузки)
+- `global-error.tsx` (boundary корневых ошибок; заменяет root layout, поэтому тему применяет `ThemeSync` после монтирования — исходно действует светлая палитра из `:root`)
+
+### 13.6. Палитры и контраст
+
+#### Светлая палитра
+
+Значения задаются в `src/app/globals.css` (`:root, [data-theme="light"]`). Контраст — по формуле относительной яркости WCAG 2.1, округлён до сотых.
+
+| Роль | Переменная | HEX | Контраст | Назначение |
+|---|---|---|---|---|
+| Фон страницы | `--color-bg` | `#faf9f7` | — | body |
+| Фон карточек | `--color-card` | `#ffffff` | 1.05:1 к bg | .card, .input, .btn-secondary |
+| Декоративные границы | `--color-line` | `#e7e5e0` | 1.20:1 к bg | .card border |
+| Границы интерактивных элементов | `--color-control` | `#8a857c` | 3.49:1 к bg, 3.67:1 к card ✓ | .input, .btn-secondary border |
+| Основной текст | `--color-ink` | `#1c1b18` | 16.37:1 к bg, 17.22:1 к card ✓ | body, заголовки |
+| Второстепенный текст | `--color-muted` | `#6f6b62` | 5.05:1 к bg, 5.31:1 к card ✓ | подписи, placeholder |
+| Акцент / ссылки | `--color-accent` | `#7a5c3e` | 5.82:1 к bg, 6.13:1 к card ✓ | текст ссылок, фон .btn-primary |
+| Ошибка / опасность | `--color-danger` | `#b3402f` | 5.41:1 к bg, 5.69:1 к card ✓ | текст ошибок, фон .btn-danger |
+| Успех | `--color-ok` | `#3f7d4f` | 4.69:1 к bg, 4.93:1 к card ✓ | статусы |
+| Текст на сплошной заливке | `--color-on-solid` | `#ffffff` | 6.13:1 на accent, 5.69:1 на danger, 4.93:1 на ok ✓ | .btn-primary, .btn-danger, бейдж «Превышение» |
+
+#### Тёмная палитра
+
+Значения задаются в `src/app/globals.css` (`[data-theme="dark"]`).
+
+| Роль | Переменная | HEX | Контраст | Назначение |
+|---|---|---|---|---|
+| Фон страницы | `--color-bg` | `#1a1917` | — | body |
+| Фон карточек | `--color-card` | `#252320` | 1.12:1 к bg | .card, .input, .btn-secondary |
+| Декоративные границы | `--color-line` | `#3a3732` | 1.48:1 к bg, 1.32:1 к card | .card border |
+| Границы интерактивных элементов | `--color-control` | `#7d7970` | 4.05:1 к bg, 3.61:1 к card ✓ | .input, .btn-secondary border |
+| Основной текст | `--color-ink` | `#e8e6e1` | 14.09:1 к bg, 12.57:1 к card ✓ | body, заголовки |
+| Второстепенный текст | `--color-muted` | `#a09d96` | 6.49:1 к bg, 5.79:1 к card ✓ | подписи, placeholder |
+| Акцент / ссылки | `--color-accent` | `#c4a07a` | 7.24:1 к bg, 6.46:1 к card ✓ | текст ссылок, фон .btn-primary |
+| Ошибка / опасность | `--color-danger` | `#e07060` | 5.57:1 к bg, 4.97:1 к card ✓ | текст ошибок, фон .btn-danger |
+| Успех | `--color-ok` | `#5fa870` | 6.13:1 к bg, 5.46:1 к card ✓ | статусы |
+| Текст на сплошной заливке | `--color-on-solid` | `#1a1917` | 7.24:1 на accent, 5.57:1 на danger, 6.13:1 на ok ✓ | .btn-primary, .btn-danger, бейдж «Превышение» |
+
+**Проверка WCAG AA:**
+
+- Все пары «основной текст / фон» (ink, muted, accent, danger, ok на bg и card) — **≥4.5:1** (таблицы выше).
+- Текст на сплошной заливке accent/danger/ok (`--color-on-solid`) — **≥4.5:1** в обеих темах (белый текст на светлых акцентах тёмной темы не проходит, поэтому в тёмной теме он `#1a1917`).
+- Интерактивные границы: `--color-control` (`.input`, `.btn-secondary`) — **≥3:1** к bg и card; `:focus`/hover-граница accent — **6.13:1** (светлая) / **6.46:1** (тёмная) к card; заливка `.btn-primary`/`.btn-danger` — accent/danger к card ≥3:1.
+- Декоративные границы (`.card border`, `--color-line`) — исключение: контраст может быть ниже 3:1, так как они не несут смысловой нагрузки.
+
+### 13.7. Доступность и вёрстка
+
+#### Переключатель темы
+
+- **Разметка:** компонент `ThemeSwitcher` (`src/components/theme/ThemeSwitcher.tsx`): нативный `<fieldset>` с `<legend>` «Цветовая тема» и три `<input type="radio" name="our-shelf-theme">` с `<label>` (значения `light` / `dark` / `system`, подписи «Светлая» / «Тёмная» / «Системная»). Секция «Настройки» на `/family` — `<section class="card" aria-labelledby="family-settings-heading">` с `<h2>Настройки</h2>`; компонент доступен и владельцу, и участнику (роль ни на что не влияет).
+- **Клавиатура:** `Tab` — фокус на активном radio; `Arrow Up/Down/Left/Right` — переключение внутри группы (нативное поведение браузера для radio с общим `name`); `Space` выбирает radio с фокусом.
+- **Фокус:** на radio — `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shelf-accent focus-visible:ring-offset-2 focus-visible:ring-offset-shelf-card` (видимое кольцо ≥3:1 к фону).
+- **Состояние:** выбранный radio управляется React-ом (`checked={preference === option.value}`), нативный вид — `accent-shelf-accent` (`accent-color: var(--color-accent)`); после выбора сразу вызывается `setThemePreference`.
+- **Гидратация:** радио — контролируемые, но серверный и первый клиентский рендер используют снимок «Светлая» (`getServerThemeSnapshot`); актуальное значение применяется после гидратации. Атрибут `data-theme` на `<html>` переключатель не рендерит — его меняет стор/скрипт.
+
+#### Мобильная вёрстка (360px)
+
+- Переключатель не вызывает горизонтального переполнения.
+- Радио-кнопки с подписями располагаются в одну колонку (вертикально): `<div class="flex w-full flex-col">`, каждый `<label>` — `flex min-h-[44px] w-full items-center gap-3` (полная ширина и удобная цель нажатия ≥44px); `fieldset` — `min-w-0`.
+- Отступы внутри секции — как у существующих карточек (`.card p-4`); подписи не переносятся за пределы карточки (`.min-w-0`).
+
+#### Цветовой контраст
+
+- Основные текстовые пары (ink, muted, accent, danger, ok на bg и card; `--color-on-solid` на accent/danger/ok) — ≥4.5:1 по WCAG AA.
+- Интерактивные элементы (границы `--color-control` у `.input`/`.btn-secondary`, границы `.input:focus`/hover accent, заливки кнопок) — ≥3:1.
+- Выбранные значения палитр зафиксированы в разделе 13.6.
+
+### 13.8. Границы изменения
+
+**В явном виде НЕ делается:**
+
+- ❌ Новые npm-зависимости (всё на нативном JS/CSS и React).
+- ❌ Миграции Supabase (тема — чисто клиентская настройка).
+- ❌ Новая вкладка в `BottomNav` (состав: Полка, Сегодня, Нагрузка, Бюджет, Семья — не меняется).
+- ❌ Отдельный маршрут `/settings` или `/theme`.
+- ❌ Облачная синхронизация темы между устройствами.
+- ❌ Выбор акцентного цвета (только переключение светлая/тёмная/системная).
+- ❌ Изменения `public/manifest.webmanifest`.
+- ❌ Серверные действия или API-роуты для темы.
+- ❌ Хардкоды HEX/RGB цветов темы в JSX и компонентах (цвета — только через CSS-переменные и утилиты `shelf.*`).
+
+**В явном виде ДЕЛАЕТСЯ:**
+
+- ✅ Новая секция «Настройки» на `/family` (`src/app/family/page.tsx`).
+- ✅ Клиентские компоненты `ThemeSwitcher`, `ThemeSync` и хук `useTheme` (`src/components/theme/*`).
+- ✅ Хранилище/правила темы и inline-скрипт `THEME_INIT_SCRIPT`: `src/lib/theme.ts`.
+- ✅ CSS-переменные палитр light/dark и `color-scheme` в `src/app/globals.css`.
+- ✅ Inline-скрипт в `<head>` корневого `layout.tsx`, `suppressHydrationWarning` на `<html>`, `ThemeSync` в layout и `global-error.tsx`, `themeColor` с media-парой.
+- ✅ `tailwind.config.js`: палитра `shelf.*` переведена на CSS-переменные (`var(--color-*)`); добавлены роли `control` → `--color-control` и `on-solid` → `--color-on-solid`.
+- ✅ Замена хардкодов `bg-white` → `bg-shelf-card` (`var(--color-card)`) в `.input`/`.btn-secondary` и `text-white` → `text-shelf-on-solid` (`var(--color-on-solid)`) в `.btn-primary`/`.btn-danger`/бейдже «Превышение» (`BudgetClient.tsx`).
+
+### 13.9. Критерии приёмки
+
+1. **Размещение:** на экране `/family` присутствует секция «Настройки» с переключателем «Цветовая тема»; секция видна и владельцу, и участнику. Нет новой вкладки в нижней навигации.
+2. **Три варианта:** переключатель содержит ровно три radio-кнопки: «Светлая», «Тёмная», «Системная».
+3. **По умолчанию Светлая:** первый визит (без `localStorage`) — страница отображается в светлой теме; `data-theme="light"` на `<html>`.
+4. **Тёмная применяется:** выбор «Тёмная» → `data-theme="dark"` на `<html>` → фон страницы тёмный (`#1a1917`), текст светлый (`#e8e6e1`), текст на кнопках/бейджах — `#1a1917` на accent/danger (`--color-on-solid`), а не белый.
+5. **Системная следует ОС:** выбор «Системная» → при `prefers-color-scheme: dark` применяется тёмная тема, при `light` — светлая; смена системной темы в реальном времени применяется без перезагрузки.
+6. **Явный выбор отключает систему:** после выбора «Светлая» или «Тёмная» смена системной темы ОС не влияет на приложение.
+7. **Сохранение в localStorage:** после выбора темы в `localStorage` есть ключ `our-shelf-theme` со значением `"light"`, `"dark"` или `"system"`; значение сохраняется после reload страницы, навигации между экранами и переоткрытия браузера.
+8. **Отказоустойчивость:** при удалении ключа `our-shelf-theme` или записи некорректного значения — приложение откатывается к светлой теме без ошибок в консоли.
+9. **Нет вспышки:** при загрузке страницы с сохранённой тёмной темой не наблюдается кратковременной вспышки светлого фона (flash of light theme).
+10. **Нет ошибок гидратации:** в консоли браузера нет предупреждений «Hydration failed» или «Did not expect server HTML» при любой сохранённой теме.
+11. **Покрытие экранов:** все экраны (логин, онбординг, сброс пароля, полка, карточка, сегодня, нагрузка, бюджет, семья, 404, error, а также global-error) корректно отображаются как в светлой, так и в тёмной теме — через общие CSS-переменные и утилиты `shelf.*` (в JSX и `globals.css` нет хардкодов светлых цветов).
+12. **Доступность переключателя:** `<fieldset>` + `<legend>` + radio-кнопки; переключение работает с клавиатуры (Tab, стрелки); видимый фокус на radio-элементах.
+13. **360px без переполнения:** на ширине 360px секция настроек не вызывает горизонтальной прокрутки; радио-кнопки с подписями помещаются в одну колонку.
+14. **Контраст WCAG AA:** все пары «основной текст / фон» в обеих темах — ≥4.5:1; текст `--color-on-solid` на accent/danger/ok — ≥4.5:1; интерактивные границы `--color-control` и `:focus` accent — ≥3:1 (значения — в 13.6).
+15. **Сборка:** `npm.cmd run typecheck` и `npm.cmd run build` проходят без ошибок TypeScript.
+16. **Границы:** в репозитории нет новых зависимостей (`package.json`/`package-lock.json` не изменены), нет миграций Supabase, `public/manifest.webmanifest` и `BottomNav` не изменены; `tailwind.config.js` изменён только переводом палитры `shelf.*` на CSS-переменные `--color-*` и добавлением ролей `control`/`on-solid` (HEX-значений в нём больше нет).

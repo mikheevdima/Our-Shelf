@@ -2,8 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/*
+ * Семантические палитры темы (docs/spec.md, разделы 13.5–13.6).
+ * data-theme на <html> выставляет блокирующий inline-скрипт из layout.tsx
+ * до первой отрисовки. Без атрибута (SSR-разметка, JS недоступен) действует
+ * светлая палитра из :root.
+ */
+:root,
+[data-theme="light"] {
+  --color-bg: #faf9f7;
+  --color-card: #ffffff;
+  --color-line: #e7e5e0;
+  --color-control: #8a857c;
+  --color-ink: #1c1b18;
+  --color-muted: #6f6b62;
+  --color-accent: #7a5c3e;
+  --color-danger: #b3402f;
+  --color-ok: #3f7d4f;
+  --color-on-solid: #ffffff;
   color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-bg: #1a1917;
+  --color-card: #252320;
+  --color-line: #3a3732;
+  --color-control: #7d7970;
+  --color-ink: #e8e6e1;
+  --color-muted: #a09d96;
+  --color-accent: #c4a07a;
+  --color-danger: #e07060;
+  --color-ok: #5fa870;
+  --color-on-solid: #1a1917;
+  color-scheme: dark;
 }
 
 html,
@@ -21,7 +52,7 @@ body {
 }
 
 .input {
-  @apply w-full rounded-lg border border-shelf-line bg-white px-3 py-2 text-[15px] outline-none placeholder:text-shelf-muted focus:border-shelf-accent;
+  @apply w-full rounded-lg border border-shelf-control bg-shelf-card px-3 py-2 text-[15px] text-shelf-ink outline-none placeholder:text-shelf-muted focus:border-shelf-accent;
 }
 
 .btn {
@@ -29,15 +60,15 @@ body {
 }
 
 .btn-primary {
-  @apply btn bg-shelf-accent text-white hover:opacity-90;
+  @apply btn bg-shelf-accent text-shelf-on-solid hover:opacity-90;
 }
 
 .btn-secondary {
-  @apply btn border border-shelf-line bg-white text-shelf-ink hover:bg-shelf-bg;
+  @apply btn border border-shelf-control bg-shelf-card text-shelf-ink hover:bg-shelf-bg;
 }
 
 .btn-danger {
-  @apply btn bg-shelf-danger text-white hover:opacity-90;
+  @apply btn bg-shelf-danger text-shelf-on-solid hover:opacity-90;
 }
 
 .badge {

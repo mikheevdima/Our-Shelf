@@ -7,6 +7,7 @@ import {
   RenameFamilyForm,
   RotateCodeButton,
 } from "@/components/family/FamilyClient";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 
 export const metadata = { title: "Семья — Наша полка" };
 
@@ -67,6 +68,16 @@ export default async function FamilyPage() {
           приветствия.
         </p>
         {isOwner && <RotateCodeButton />}
+      </section>
+
+      <section className="card" aria-labelledby="family-settings-heading">
+        <h2
+          id="family-settings-heading"
+          className="mb-3 text-sm font-semibold text-shelf-muted"
+        >
+          Настройки
+        </h2>
+        <ThemeSwitcher />
       </section>
 
       <section className="card">

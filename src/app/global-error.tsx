@@ -1,6 +1,7 @@
 "use client";
 
 import "./globals.css";
+import { ThemeSync } from "@/components/theme/ThemeSync";
 
 /** Boundary корневых ошибок: заменяет root layout, поэтому свои html/body и стили. */
 export default function GlobalError({
@@ -12,6 +13,8 @@ export default function GlobalError({
   return (
     <html lang="ru">
       <body className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-shelf-bg text-shelf-ink antialiased">
+        {/* global-error заменяет root layout, поэтому подписку на тему монтируем здесь. */}
+        <ThemeSync />
         <main className="flex flex-1 flex-col items-start gap-3 px-4 pt-6">
           <h1 className="text-xl font-bold">Что-то пошло не так</h1>
           <p className="text-sm text-shelf-muted">
