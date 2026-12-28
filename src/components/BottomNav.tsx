@@ -3,47 +3,43 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { Icon } from "@/components/ui/Icon";
+import { isNavActive, NAV_ITEMS } from "@/components/layout/navItems";
 
-const TABS = [
-  { href: "/", label: "Полка", icon: "🗂️" },
-  { href: "/today", label: "Сегодня", icon: "📅" },
-  { href: "/load", label: "Нагрузка", icon: "⚖️" },
-  { href: "/budget", label: "Бюджет", icon: "💰" },
-  { href: "/family", label: "Семья", icon: "🏠" },
-];
-
+/** Плавающая нижняя навигация для мобильных экранов. */
 export function BottomNav() {
   const pathname = usePathname();
 
-  // Навигация не нужна на экранах входа и онбординга
-  if (pathname.startsWith("/login") || pathname.startsWith("/onboarding") || pathname.startsWith("/reset-password")) {
-    return null;
-  }
-
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md border-t border-shelf-line bg-shelf-card">
-      <ul className="grid grid-cols-5">
-        {TABS.map((tab) => {
-          const active =
-            tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-8 lg:hidden">
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-shelf-bg via-shelf-bg/80 to-transparent"
+      />
+      <nav
+        aria-label="Основная навигация"
+        className="pointer-events-auto relative mx-auto flex max-w-md items-center gap-1 rounded-[1.9rem] border border-white/80 bg-white/90 p-1.5 shadow-[0_20px_50px_-18px_rgba(30,42,36,0.4)] backdrop-blur-xl"
+      >
+        {NAV_ITEMS.map((item) => {
+          const active = isNavActive(pathname, item.href);
           return (
-            <li key={tab.href}>
-              <Link
-                href={tab.href}
-                className={clsx(
-                  "flex flex-col items-center gap-0.5 py-2 text-xs",
-                  active ? "font-semibold text-shelf-accent" : "text-shelf-muted",
-                )}
-              >
-                <span aria-hidden className="text-lg leading-none">
-                  {tab.icon}
-                </span>
-                {tab.label}
-              </Link>
-            </li>
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={clsx(
+                "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[1.4rem] px-1 py-2 text-[10px] font-semibold leading-none transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shelf-accent/30",
+                active
+                  ? "bg-shelf-ink text-white shadow-soft"
+                  : "text-shelf-muted hover:bg-shelf-bg/80 hover:text-shelf-ink",
+              )}
+            >
+              <Icon name={item.icon} className="h-[19px] w-[19px]" />
+              <span className="max-w-full truncate">{item.label}</span>
+            </Link>
           );
         })}
-      </ul>
-    </nav>
+      </nav>
+    </div>
   );
 }

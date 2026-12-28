@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import clsx from "clsx";
 import { createClient } from "@/lib/supabase/client";
+import { Icon } from "@/components/ui/Icon";
 
-export function LogoutButton() {
+export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -17,7 +19,13 @@ export function LogoutButton() {
   }
 
   return (
-    <button onClick={logout} disabled={loading} className="btn-secondary">
+    <button
+      type="button"
+      onClick={logout}
+      disabled={loading}
+      className={clsx("btn-secondary", className)}
+    >
+      <Icon name="logout" className="h-4 w-4" />
       {loading ? "Выходим…" : "Выйти"}
     </button>
   );
