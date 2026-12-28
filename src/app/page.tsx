@@ -22,7 +22,7 @@ export default async function ShelfPage({
   const query = supabase
     .from("items")
     .select(
-      "id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,effort_minutes,created_at,updated_at,completed_at",
+      "id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at",
       { count: "exact" },
     )
     .neq("status", "archived")

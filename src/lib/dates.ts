@@ -36,11 +36,3 @@ export function formatDue(iso: string, withTime = false): string {
   const time = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   return `${date}, ${time}`;
 }
-
-export function formatMinutes(min: number): string {
-  if (min <= 0) return "0 мин";
-  if (min < 60) return `${min} мин`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h} ч ${m} мин` : `${h} ч`;
-}

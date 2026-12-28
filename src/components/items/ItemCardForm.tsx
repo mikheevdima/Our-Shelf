@@ -185,19 +185,6 @@ export function ItemCardForm({
           </div>
         )}
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-shelf-muted">Оценка времени, мин</span>
-          <input
-            type="number"
-            name="effort_minutes"
-            defaultValue={item.effort_minutes ?? ""}
-            min={0}
-            step={1}
-            inputMode="numeric"
-            className="input"
-          />
-        </label>
-
         {error && <p className="text-sm text-shelf-danger">{error}</p>}
 
         <button type="submit" className="btn-primary" disabled={pending}>

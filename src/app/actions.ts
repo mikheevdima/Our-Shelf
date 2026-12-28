@@ -148,18 +148,6 @@ export async function updateItemAction(
     patch[key] = value;
   }
 
-  if (formData.has("effort_minutes")) {
-    const raw = String(formData.get("effort_minutes") ?? "").trim();
-    if (!raw) {
-      patch.effort_minutes = null;
-    } else {
-      const value = Number(raw);
-      if (!Number.isInteger(value) || value < 0 || value > 100_000)
-        return { error: "Оценка времени — целое число минут от 0 до 100 000" };
-      patch.effort_minutes = value;
-    }
-  }
-
   if (Object.keys(patch).length === 0) return {};
 
   const { data: updated, error } = await supabase

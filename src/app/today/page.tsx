@@ -11,7 +11,7 @@ export default async function TodayPage() {
 
   const { data: items } = await supabase
     .from("items")
-    .select("id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,effort_minutes,created_at,updated_at,completed_at")
+    .select("id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at")
     .in("status", ["new", "planned", "in_progress"])
     .order("due_at", { ascending: true, nullsFirst: false });
 

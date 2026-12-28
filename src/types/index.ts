@@ -33,7 +33,6 @@ export interface Item {
   category: string | null;
   estimated_cost: number | null;
   actual_cost: number | null;
-  effort_minutes: number | null;
   created_at: string;
   updated_at: string;
   completed_at: string | null;

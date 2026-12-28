@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { dueTime, formatMinutes, todayWindow } from "@/lib/dates";
 import type { FamilyMember, Item } from "@/types";
 
 /**
- * «Нагрузка»: участник → открытые дела → минуты за неделю.
- * Минуты — сумма оценок времени открытых дел со сроком в окне
- * «просрочка + сегодня + 7 дней» (то же окно, что на экране «Сегодня»).
+ * «Нагрузка»: участник → количество открытых дел.
+ * Оценка времени убрана, поэтому экран не зависит от часового пояса
+ * и считается сразу, без mount-gating.
  */
 export function LoadClient({
   items,
@@ -18,40 +16,13 @@ export function LoadClient({
   members: FamilyMember[];
   meId: string;
 }) {
-  // Окно недели зависит от TZ браузера, а сервер рендерит в UTC.
-  // Считаем только после монтирования — иначе hydration mismatch.
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-  }, []);
-
-  if (now == null) {
-    return (
-      <div className="card border-dashed text-sm text-shelf-muted">
-        Загрузка…
-      </div>
-    );
-  }
-
-  const { weekEnd } = todayWindow(now);
-
-  const minutesInWindow = (list: Item[]) =>
-    list.reduce((sum, i) => {
-      const t = dueTime(i);
-      return t != null && t < weekEnd ? sum + (i.effort_minutes ?? 0) : sum;
-    }, 0);
-
   const rows = members
-    .map((m) => {
-      const mine = items.filter((i) => i.assignee_id === m.user_id);
-      return {
-        id: m.user_id,
-        name: m.display_name,
-        open: mine.length,
-        minutes: minutesInWindow(mine),
-      };
-    })
-    .sort((a, b) => b.minutes - a.minutes || b.open - a.open);
+    .map((m) => ({
+      id: m.user_id,
+      name: m.display_name,
+      open: items.filter((i) => i.assignee_id === m.user_id).length,
+    }))
+    .sort((a, b) => b.open - a.open);
 
   const unassigned = items.filter((i) => i.assignee_id == null);
 
@@ -63,9 +34,6 @@ export function LoadClient({
             <tr className="border-b border-shelf-line text-left text-xs text-shelf-muted">
               <th className="px-4 py-2 font-medium">Участник</th>
               <th className="px-2 py-2 text-right font-medium">Открыто</th>
-              <th className="whitespace-nowrap px-4 py-2 text-right font-medium">
-                Минут за неделю
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -78,9 +46,6 @@ export function LoadClient({
                   )}
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{r.open}</td>
-                <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">
-                  {formatMinutes(r.minutes)}
-                </td>
               </tr>
             ))}
             {unassigned.length > 0 && (
@@ -89,9 +54,6 @@ export function LoadClient({
                 <td className="px-2 py-2 text-right tabular-nums">
                   {unassigned.length}
                 </td>
-                <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">
-                  {formatMinutes(minutesInWindow(unassigned))}
-                </td>
               </tr>
             )}
           </tbody>
@@ -99,9 +61,8 @@ export function LoadClient({
       </div>
 
       <p className="text-xs text-shelf-muted">
-        Открыто — дела в статусах «Новое», «Запланировано», «В работе». Минуты —
-        сумма оценок времени дел со сроком в ближайшие 7 дней, включая
-        просроченные и сегодняшние.
+        Открыто — дела в статусах «Новое», «Запланировано», «В работе».
+        Участники отсортированы по убыванию количества открытых дел.
       </p>
 
       {items.length === 0 && (
