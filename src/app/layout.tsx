@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/lora";
+import "@fontsource-variable/manrope";
 import "./globals.css";
-import { BottomNav } from "@/components/BottomNav";
+import { AppShell } from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "Наша полка",
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#faf9f7",
+  themeColor: "#f6f3ec",
 };
 
 export default function RootLayout({
@@ -28,9 +30,8 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ru">
-      <body className="mx-auto flex min-h-screen w-full max-w-md flex-col">
-        <main className="flex-1 px-4 pb-24 pt-4">{children}</main>
-        <BottomNav />
+      <body className="min-h-screen w-full">
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

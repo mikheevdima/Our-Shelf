@@ -1,15 +1,23 @@
 import { OnboardingForms } from "@/components/onboarding/OnboardingForms";
+import { AuthShell } from "@/components/layout/AuthShell";
+import { Icon } from "@/components/ui/Icon";
+
+export const metadata = { title: "Добро пожаловать — Наша полка" };
 
 export default function OnboardingPage() {
   return (
-    <div className="flex flex-col gap-6 pt-6">
-      <header className="text-center">
-        <h1 className="text-xl font-bold">Добро пожаловать на полку</h1>
-        <p className="mt-1 text-sm text-shelf-muted">
-          Создайте семью или присоединитесь к существующей по коду приглашения.
+    <AuthShell
+      eyebrow="Первый шаг"
+      title="Добро пожаловать на полку"
+      description="Создайте семью или присоединитесь к существующей по коду приглашения."
+      footer={
+        <p className="mx-auto flex max-w-xs items-start justify-center gap-2 text-xs leading-relaxed text-shelf-muted">
+          <Icon name="lock" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Данные семьи видны только её участникам.
         </p>
-      </header>
+      }
+    >
       <OnboardingForms />
-    </div>
+    </AuthShell>
   );
 }

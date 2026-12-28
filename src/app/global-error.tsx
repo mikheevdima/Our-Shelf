@@ -1,6 +1,10 @@
 "use client";
 
+import "@fontsource-variable/lora";
+import "@fontsource-variable/manrope";
 import "./globals.css";
+import { BrandMark } from "@/components/ui/Brand";
+import { Icon } from "@/components/ui/Icon";
 
 /** Boundary корневых ошибок: заменяет root layout, поэтому свои html/body и стили. */
 export default function GlobalError({
@@ -11,15 +15,26 @@ export default function GlobalError({
 }) {
   return (
     <html lang="ru">
-      <body className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-shelf-bg text-shelf-ink antialiased">
-        <main className="flex flex-1 flex-col items-start gap-3 px-4 pt-6">
-          <h1 className="text-xl font-bold">Что-то пошло не так</h1>
-          <p className="text-sm text-shelf-muted">
-            Произошла ошибка. Попробуйте ещё раз или обновите страницу.
-          </p>
-          <button type="button" className="btn-primary" onClick={() => reset()}>
-            Попробовать снова
-          </button>
+      <body className="min-h-screen bg-shelf-bg font-sans text-shelf-ink antialiased">
+        <main className="flex min-h-screen items-center justify-center px-4 py-10">
+          <div className="card flex w-full max-w-md flex-col items-center px-6 py-10 text-center sm:px-10">
+            <BrandMark className="h-12 w-12" />
+            <p className="eyebrow mt-5">Что-то пошло не так</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold text-shelf-ink">
+              Произошла ошибка
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-shelf-muted">
+              Попробуйте ещё раз или обновите страницу.
+            </p>
+            <button
+              type="button"
+              className="btn-primary mt-6 h-11"
+              onClick={() => reset()}
+            >
+              <Icon name="sparkles" className="h-4 w-4" />
+              Попробовать снова
+            </button>
+          </div>
         </main>
       </body>
     </html>

@@ -5,7 +5,7 @@
 
 ## Стек
 
-Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+password, Postgres, RLS) · Vercel.
+Next.js 14 (App Router) · TypeScript · Tailwind CSS · Manrope + Lora (локально через `@fontsource-variable`) · Supabase (Auth email+password, Postgres, RLS) · Vercel.
 
 ## Быстрый старт
 
@@ -20,6 +20,8 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+pa
 ## Структура
 
 - `src/app` — маршруты App Router: `/login`, `/onboarding`, `/` (Полка), `/items/[id]` (карточка дела), `/today` (Сегодня), `/load` (Нагрузка), `/budget` (Бюджет), `/family`, `/reset-password` (новый пароль); `actions.ts` — server actions дел, `family/actions.ts`, `onboarding/actions.ts`, `budget/actions.ts` — по экранам.
+- `src/components/ui` — общие SVG-иконки, аватары участников, заголовки страниц, заголовки секций и пустые состояния; `src/components/layout` — `AppShell` (адаптивная оболочка с фоном), `AppSidebar` (боковое меню на десктопе), `AuthShell` (единый макет входа, онбординга и сброса пароля).
+- `src/app/globals.css` и `tailwind.config.js` — дизайн-токены: тёплая палитра, локальные шрифты Manrope + Lora, карточки, кнопки, поля и мягкие тени.
 - `src/components/auth` — `AuthForm` (вход/регистрация/сброс по email), `PasswordField` (показ пароля), `ResetPasswordForm` (новый пароль), `LogoutButton`; `src/app/auth/callback` — вход по ссылке (`?code=` PKCE и `?token_hash=` для `generate_link`, `next` для сброса).
 - `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx` — graceful-ошибки и «не найдено»; `public/manifest.webmanifest` + PNG-иконки (`icon-192/512`, `icon-maskable-512`, `apple-touch-icon`) — устанавливаемый PWA.
 - `src/components/shelf` — быстрое добавление и список полки с фильтрами; `src/components/items` — карточка дела и общая строка списка `ItemRow`; `src/components/today`, `src/components/load` — экраны «Сегодня» и «Нагрузка»; `src/components/budget` — экран «Бюджет» (лимиты по категориям, траты по закрытым покупкам, превышения); `src/lib/dates.ts` — границы дней и окно «7 дней» в часовом поясе пользователя.
@@ -52,6 +54,7 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth email+pa
 - **Закрытие покупки** решает, спрашивать ли фактическую стоимость, по сохранённому `item.type`, а не по несохранённому выбору типа в форме: серверная проверка опирается на тип в БД.
 - **Деньги — округление до копеек** (ревью этапа 4). `numeric(10,2)` из PostgREST приходит как JS number; суммы в `BudgetClient` округляются (`round2`) перед сравнением и выводом, иначе FP-хвосты (`3.3000000000000003 ₽`) и ложное «Превышение» при точном равенстве трат лимиту.
 - **Авторизация — email+пароль (решение 2026-12-24, вместо magic link).** `AuthForm`: `signInWithPassword` / `signUp`; «Confirm email» в Supabase отключён, поэтому `signUp` сразу возвращает сессию и письма не нужны. Если «Confirm email» вдруг включён, `signUp` не даёт сессию — форма показывает подсказку подтвердить email. Middleware/онбординг/RLS не менялись: им нужна только сессия (исключение — `/reset-password` доступен и без семьи). **Сброс пароля** (2026-12-25): «Забыли пароль?» → `resetPasswordForEmail` (нейтральное сообщение, не раскрывает регистрацию) → ссылка из письма → callback `next=/reset-password` → recovery-сессия → `updateUser({ password })`. Требует SMTP для доставки на произвольные адреса (без него — только адреса команды); Redirect URLs должен покрывать callback с `next` (добавьте `<домен>/auth/callback*` или wildcard). На регистрации — поле «Повторите пароль» с проверкой совпадения (защита от опечатки); сообщение о занятом email нейтральное и не раскрывает факт регистрации. Аккаунты, созданные раньше через magic link, пароля не имеют — пароль задаётся одноразово через admin API (`PUT /auth/v1/admin/users/{id}` с `{ password }`, service key из `.env.local`); скрипт `.qwen/tmp/set-password.mjs` (пароль из временного `.qwen/tmp/pw.txt`, файл удаляется, в чат не попадает).
+- **Обновление интерфейса (2026-12-28).** Новая тёплая палитра и локальные шрифты Manrope + Lora; на экранах ≥1024px появилось боковое меню, на мобильных — плавающая нижняя навигация с SVG-иконками. Обновлены «Полка» (быстрое добавление, сводка статусов и фильтры-чипы), «Сегодня», «Нагрузка», «Бюджет» (сворачиваемая форма лимита), «Семья», карточка дела, экраны входа/онбординга и PWA-иконки. Логика, маршруты, Server Actions и схема БД не менялись. Проверено: `npm run typecheck`, `npm run build`, вёрстка 360–1440px без горизонтальной прокрутки, интерактивные сценарии и axe (WCAG A/AA) на тестовых экранах.
 - **Вход без письма (запасной/тесты).** Ссылка из admin `generate_link` не имеет PKCE-verifier в браузере, поэтому `exchangeCodeForSession` падает (`AuthPKCECodeVerifierMissingError`) и уводит на `/login?error=auth`. Callback принимает также `?token_hash=&type=` и подтверждает через `verifyOtp`. Нюансы `generate_link`: `redirect_to` передаётся query-параметром, а не телом; URL callback должен быть в Authentication → URL Configuration → Redirect URLs. Ключ service_role — только в `.env.local` (под `.gitignore`).
 
 ## Этапы (см. ТЗ, раздел 10)
