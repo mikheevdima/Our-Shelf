@@ -17,10 +17,6 @@ html {
 
 body {
   @apply bg-shelf-bg font-sans text-shelf-ink antialiased;
-  background-image:
-    radial-gradient(circle at 8% 0%, rgba(214, 229, 218, 0.75), transparent 28rem),
-    radial-gradient(circle at 96% 8%, rgba(246, 218, 199, 0.55), transparent 24rem);
-  background-attachment: fixed;
 }
 
 ::selection {

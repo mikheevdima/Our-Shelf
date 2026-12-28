@@ -67,7 +67,9 @@ export function RotateCodeButton() {
         <Icon name="sparkles" className="h-3.5 w-3.5" />
         {pending ? "Обновляем…" : "Новый код"}
       </button>
-      {error && <span className="text-[11px] text-[#ffd5cc]">{error}</span>}
+      {error && (
+        <span className="text-[11px] text-shelf-danger-light">{error}</span>
+      )}
     </div>
   );
 }

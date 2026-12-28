@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
@@ -26,7 +26,10 @@ function round2(n: number): number {
 }
 
 function formatRub(n: number): string {
-  return round2(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+  return round2(n).toLocaleString("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 /**
@@ -49,6 +52,7 @@ export function BudgetClient({
   const [formOpen, setFormOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -58,9 +62,7 @@ export function BudgetClient({
   useEffect(() => {
     if (!formOpen) return;
     const timer = window.setTimeout(() => {
-      document
-        .getElementById("budget-limit-form")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 80);
     return () => window.clearTimeout(timer);
   }, [formOpen]);
@@ -386,7 +388,7 @@ export function BudgetClient({
 
       {isFormVisible && (
         <form
-          id="budget-limit-form"
+          ref={formRef}
           className="card flex scroll-mt-24 flex-col gap-4"
           action={(fd) =>
             run(() => setBudgetLimitAction(fd), () => {

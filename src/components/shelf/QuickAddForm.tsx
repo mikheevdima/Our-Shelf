@@ -81,7 +81,7 @@ export function QuickAddForm() {
         </div>
 
         {error && (
-          <p className="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/10 px-3.5 py-2.5 text-sm text-[#ffd5cc]">
+          <p className="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/10 px-3.5 py-2.5 text-sm text-shelf-danger-light">
             <Icon name="alertCircle" className="mt-0.5 h-4 w-4 shrink-0" />
             {error}
           </p>

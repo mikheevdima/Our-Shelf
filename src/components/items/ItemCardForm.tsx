@@ -78,6 +78,7 @@ export function ItemCardForm({
   const [error, setError] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [closePending, startCloseTransition] = useTransition();
   const [closing, setClosing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const router = useRouter();
@@ -96,7 +97,7 @@ export function ItemCardForm({
 
   function runClose(fn: () => Promise<{ error?: string }>) {
     setCloseError(null);
-    startTransition(async () => {
+    startCloseTransition(async () => {
       const res = await fn();
       if (res.error) setCloseError(res.error);
       else {
@@ -301,7 +302,7 @@ export function ItemCardForm({
         <button
           type="submit"
           className="btn-primary h-12 w-full sm:w-auto sm:self-end sm:px-8"
-          disabled={pending}
+          disabled={pending || closePending}
         >
           <Icon name="check" className="h-4 w-4" />
           {pending ? "Сохраняем…" : "Сохранить"}
@@ -313,6 +314,7 @@ export function ItemCardForm({
           <form
             className="flex flex-col gap-4 rounded-[2rem] border border-shelf-accent/15 bg-shelf-accent-soft p-5 sm:p-6"
             action={(fd) => {
+              if (closePending || pending) return;
               runClose(() => closeItemAction(item.id, fd));
             }}
           >
@@ -355,13 +357,14 @@ export function ItemCardForm({
               <button
                 type="submit"
                 className="btn-primary h-11 px-6"
-                disabled={pending}
+                disabled={closePending || pending}
               >
-                {pending ? "Закрываем…" : "Закрыть"}
+                {closePending ? "Закрываем…" : "Закрыть"}
               </button>
               <button
                 type="button"
                 className="btn-secondary h-11 px-5"
+                disabled={closePending}
                 onClick={() => {
                   setClosing(false);
                   setCloseError(null);
@@ -391,7 +394,7 @@ export function ItemCardForm({
             <button
               type="button"
               className="relative mt-4 inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-sm font-bold text-shelf-accent shadow-[0_14px_28px_-16px_rgba(0,0,0,0.55)] transition hover:bg-shelf-bg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 sm:mt-0 sm:w-auto"
-              disabled={pending}
+              disabled={pending || closePending}
               onClick={() => {
                 setCloseError(null);
                 if (item.type === "purchase") setClosing(true);
@@ -438,7 +441,7 @@ export function ItemCardForm({
               <button
                 type="button"
                 className="btn-danger h-11 px-5"
-                disabled={pending}
+                disabled={pending || closePending}
                 onClick={() =>
                   run(() => deleteItemAction(item.id), () => router.push("/"))
                 }
@@ -459,9 +462,9 @@ export function ItemCardForm({
             type="button"
             className={clsx(
               "inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-transparent text-sm font-semibold text-shelf-danger transition hover:border-shelf-danger/15 hover:bg-shelf-danger-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-shelf-danger/15 disabled:opacity-50",
-              pending && "opacity-50",
+              (pending || closePending) && "opacity-50",
             )}
-            disabled={pending}
+            disabled={pending || closePending}
             onClick={() => setConfirmingDelete(true)}
           >
             <Icon name="trash" className="h-4 w-4" />

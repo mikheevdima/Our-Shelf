@@ -19,6 +19,7 @@ module.exports = {
           danger: "#b44535",
           "danger-strong": "#953727",
           "danger-soft": "#fbeae6",
+          "danger-light": "#ffd5cc",
           ok: "#36734f",
           "ok-soft": "#e8f2ec",
           blue: "#476e89",
