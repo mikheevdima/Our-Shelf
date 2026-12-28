@@ -32,11 +32,11 @@ export function ShelfClient({
       items.filter((i) => {
         if (typeFilter !== "all" && i.type !== typeFilter) return false;
         if (statusFilter !== "all" && i.status !== statusFilter) return false;
-        if (assigneeFilter === "none" && i.assignee_id) return false;
+        if (assigneeFilter === "none" && i.assignee_ids.length > 0) return false;
         if (
           assigneeFilter !== "all" &&
           assigneeFilter !== "none" &&
-          i.assignee_id !== assigneeFilter
+          !i.assignee_ids.includes(assigneeFilter)
         )
           return false;
         return true;

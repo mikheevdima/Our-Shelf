@@ -19,8 +19,11 @@ export function ItemRow({
   danger?: boolean;
   withTime?: boolean;
 }) {
-  const assigneeName =
-    members.find((m) => m.user_id === item.assignee_id)?.display_name ?? "—";
+  const assigneeNames =
+    item.assignee_ids
+      .map((id) => members.find((m) => m.user_id === id)?.display_name)
+      .filter(Boolean)
+      .join(", ") || "—";
 
   return (
     <Link href={`/items/${item.id}`} className="card block hover:border-shelf-accent">
@@ -28,7 +31,7 @@ export function ItemRow({
         <div className="min-w-0">
           <p className="truncate font-medium">{item.title}</p>
           <p className="mt-0.5 text-xs text-shelf-muted">
-            {TYPE_LABELS[item.type]} · {assigneeName}
+            {TYPE_LABELS[item.type]} · {assigneeNames}
             {item.due_at && (
               <span className={danger ? "text-shelf-danger" : undefined}>
                 {" "}· до {formatDue(item.due_at, withTime)}

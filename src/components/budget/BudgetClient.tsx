@@ -119,8 +119,11 @@ export function BudgetClient({
     ]),
   ).sort((a, b) => a.localeCompare(b, "ru"));
 
-  const memberName = (userId: string | null) =>
-    members.find((m) => m.user_id === userId)?.display_name ?? "—";
+  const memberNames = (userIds: string[]) =>
+    userIds
+      .map((id) => members.find((m) => m.user_id === id)?.display_name)
+      .filter(Boolean)
+      .join(", ") || "—";
 
   function removeLimit(id: string, category: string) {
     if (!window.confirm(`Удалить лимит по категории «${category}»?`)) return;
@@ -319,7 +322,7 @@ export function BudgetClient({
                     <div className="min-w-0">
                       <p className="truncate font-medium">{p.title}</p>
                       <p className="mt-0.5 text-xs text-shelf-muted">
-                        {p.category ?? NO_CATEGORY} · {memberName(p.assignee_id)} ·
+                        {p.category ?? NO_CATEGORY} · {memberNames(p.assignee_ids)} ·
                         закрыто{" "}
                         {new Date(p.completed_at!).toLocaleDateString("ru-RU")}
                       </p>

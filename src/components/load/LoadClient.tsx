@@ -20,11 +20,11 @@ export function LoadClient({
     .map((m) => ({
       id: m.user_id,
       name: m.display_name,
-      open: items.filter((i) => i.assignee_id === m.user_id).length,
+      open: items.filter((i) => i.assignee_ids.includes(m.user_id)).length,
     }))
     .sort((a, b) => b.open - a.open);
 
-  const unassigned = items.filter((i) => i.assignee_id == null);
+  const unassigned = items.filter((i) => i.assignee_ids.length === 0);
 
   return (
     <div className="flex flex-col gap-3">

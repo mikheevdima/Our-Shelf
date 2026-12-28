@@ -4,6 +4,7 @@ import { requireFamily } from "@/lib/family";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { QuickAddForm } from "@/components/shelf/QuickAddForm";
 import { ShelfClient } from "@/components/shelf/ShelfClient";
+import { withAssignees } from "@/lib/items";
 import type { Item } from "@/types";
 
 const PAGE_SIZE = 30;
@@ -22,7 +23,7 @@ export default async function ShelfPage({
   const query = supabase
     .from("items")
     .select(
-      "id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at",
+      "id,title,type,status,created_by,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at",
       { count: "exact" },
     )
     .neq("status", "archived")
@@ -34,6 +35,11 @@ export default async function ShelfPage({
   }
 
   const { data: items, count } = await query;
+
+  const itemsWithAssignees = await withAssignees(
+    supabase,
+    (items ?? []) as Omit<Item, "assignee_ids">[],
+  );
 
   const total = count ?? 0;
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -50,7 +56,7 @@ export default async function ShelfPage({
 
       <QuickAddForm />
 
-      <ShelfClient items={(items ?? []) as Item[]} members={members} />
+      <ShelfClient items={itemsWithAssignees} members={members} />
 
       {!showAll && total > PAGE_SIZE && (
         <p className="text-center text-xs text-shelf-muted">

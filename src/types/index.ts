@@ -28,7 +28,7 @@ export interface Item {
   type: ItemType;
   status: ItemStatus;
   created_by: string;
-  assignee_id: string | null;
+  assignee_ids: string[];
   due_at: string | null;
   category: string | null;
   estimated_cost: number | null;

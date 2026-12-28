@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlySupabaseError } from "@/lib/errors";
 import type { Item, ItemStatus, ItemType } from "@/types";
 
 export type ActionResult = { error?: string };
@@ -104,20 +105,6 @@ export async function updateItemAction(
     }
   }
 
-  if (formData.has("assignee_id")) {
-    const assignee = String(formData.get("assignee_id") ?? "");
-    if (assignee) {
-      const { data: member } = await supabase
-        .from("family_members")
-        .select("user_id")
-        .eq("family_id", (item as Item).family_id)
-        .eq("user_id", assignee)
-        .maybeSingle();
-      if (!member) return { error: "Ответственный должен быть участником семьи" };
-    }
-    patch.assignee_id = assignee || null;
-  }
-
   if (formData.has("due_at")) {
     const raw = String(formData.get("due_at") ?? "");
     if (raw) {
@@ -148,16 +135,46 @@ export async function updateItemAction(
     patch[key] = value;
   }
 
-  if (Object.keys(patch).length === 0) return {};
+  const assigneesPresent = formData.has("assignees_present");
+  const assigneeIds = Array.from(
+    new Set(
+      formData
+        .getAll("assignee_ids")
+        .map((v) => String(v))
+        .filter(Boolean),
+    ),
+  );
 
-  const { data: updated, error } = await supabase
-    .from("items")
-    .update(patch)
-    .eq("id", id)
-    .select("id");
-  if (error) return { error: error.message };
-  if (!updated || updated.length === 0)
-    return { error: "Дело не найдено или недоступно" };
+  if (assigneesPresent && assigneeIds.length > 0) {
+    const { data: memberRows } = await supabase
+      .from("family_members")
+      .select("user_id")
+      .eq("family_id", (item as Item).family_id)
+      .in("user_id", assigneeIds);
+    if ((memberRows?.length ?? 0) !== assigneeIds.length)
+      return { error: "Ответственные должны быть участниками семьи" };
+  }
+
+  if (Object.keys(patch).length === 0 && !assigneesPresent) return {};
+
+  if (Object.keys(patch).length > 0) {
+    const { data: updated, error } = await supabase
+      .from("items")
+      .update(patch)
+      .eq("id", id)
+      .select("id");
+    if (error) return { error: error.message };
+    if (!updated || updated.length === 0)
+      return { error: "Дело не найдено или недоступно" };
+  }
+
+  if (assigneesPresent) {
+    const { error } = await supabase.rpc("set_item_assignees", {
+      p_item_id: id,
+      p_user_ids: assigneeIds,
+    });
+    if (error) return { error: friendlySupabaseError(error.message) };
+  }
 
   revalidatePath("/");
   revalidatePath(`/items/${id}`);

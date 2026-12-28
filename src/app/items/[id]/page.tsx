@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
 import { ItemCardForm } from "@/components/items/ItemCardForm";
+import { withAssignees } from "@/lib/items";
 import { TYPE_LABELS, type Item } from "@/types";
 
 export const metadata = { title: "Дело — Наша полка" };
@@ -21,7 +22,9 @@ export default async function ItemPage({
     .eq("id", params.id)
     .maybeSingle();
   if (!data) notFound();
-  const item = data as Item;
+  const [item] = await withAssignees(supabase, [
+    data as Omit<Item, "assignee_ids">,
+  ]);
 
   const authorName =
     members.find((m) => m.user_id === item.created_by)?.display_name ?? "—";

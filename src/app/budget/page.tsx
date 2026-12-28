@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
 import { BudgetClient } from "@/components/budget/BudgetClient";
+import { withAssignees } from "@/lib/items";
 import type { BudgetLimit, Item } from "@/types";
 
 export const metadata = { title: "Бюджет — Наша полка" };
@@ -15,13 +16,18 @@ export default async function BudgetPage() {
     supabase.from("budget_limits").select("*").order("category"),
     supabase
       .from("items")
-      .select("id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at")
+      .select("id,title,type,status,created_by,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at")
       .eq("type", "purchase")
       .in("status", ["done", "archived"])
       .not("actual_cost", "is", null)
       .not("completed_at", "is", null)
       .order("completed_at", { ascending: false }),
   ]);
+
+  const purchasesWithAssignees = await withAssignees(
+    supabase,
+    (purchases ?? []) as Omit<Item, "assignee_ids">[],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -31,7 +37,7 @@ export default async function BudgetPage() {
       </header>
       <BudgetClient
         limits={(limits ?? []) as BudgetLimit[]}
-        purchases={(purchases ?? []) as Item[]}
+        purchases={purchasesWithAssignees}
         members={members}
       />
     </div>

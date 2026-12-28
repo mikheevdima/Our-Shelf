@@ -119,21 +119,25 @@ export function ItemCardForm({
           </label>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-shelf-muted">Ответственный</span>
-          <select
-            name="assignee_id"
-            defaultValue={item.assignee_id ?? ""}
-            className="input"
-          >
-            <option value="">Не назначен</option>
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend className="text-shelf-muted">Ответственные</legend>
+          <input type="hidden" name="assignees_present" value="1" />
+          <div className="flex flex-col gap-1">
             {members.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
-                {m.display_name}
-              </option>
+              <label key={m.user_id} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="assignee_ids"
+                  value={m.user_id}
+                  defaultChecked={item.assignee_ids.includes(m.user_id)}
+                  className="h-4 w-4 accent-shelf-accent"
+                />
+                <span>{m.display_name}</span>
+              </label>
             ))}
-          </select>
-        </label>
+          </div>
+          <p className="text-xs text-shelf-muted">Можно выбрать несколько.</p>
+        </fieldset>
 
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-shelf-muted">Срок</span>
