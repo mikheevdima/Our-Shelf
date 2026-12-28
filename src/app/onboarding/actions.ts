@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlySupabaseError } from "@/lib/errors";
 
 export type ActionResult = { error?: string };
 
@@ -29,7 +30,7 @@ export async function createFamilyAction(formData: FormData): Promise<ActionResu
   });
 
   if (error) {
-    return { error: friendlyError(error.message) };
+    return { error: friendlySupabaseError(error.message) };
   }
 
   revalidatePath("/", "layout");
@@ -57,16 +58,9 @@ export async function joinFamilyAction(formData: FormData): Promise<ActionResult
   });
 
   if (error) {
-    return { error: friendlyError(error.message) };
+    return { error: friendlySupabaseError(error.message) };
   }
 
   revalidatePath("/", "layout");
   redirect("/family");
-}
-
-function friendlyError(message: string): string {
-  if (message.includes("not authenticated")) return "Нужно войти";
-  if (message.includes("уже состоит")) return "Вы уже состоите в семье";
-  if (message.includes("не найден")) return "Код приглашения не найден";
-  return message;
 }

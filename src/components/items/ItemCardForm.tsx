@@ -210,8 +210,7 @@ export function ItemCardForm({
           <form
             className="card flex flex-col gap-2"
             action={(fd) => {
-              const cost = String(fd.get("actual_cost") ?? "");
-              run(() => closeItemAction(item.id, cost), () => {
+              run(() => closeItemAction(item.id, fd), () => {
                 setClosing(false);
                 router.refresh();
               });

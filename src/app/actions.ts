@@ -46,6 +46,8 @@ export async function quickAddItemAction(
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/today");
+  revalidatePath("/load");
   return {};
 }
 
@@ -171,13 +173,15 @@ export async function updateItemAction(
 
   revalidatePath("/");
   revalidatePath(`/items/${id}`);
+  revalidatePath("/today");
+  revalidatePath("/load");
   return {};
 }
 
 /** Закрыть дело; для покупки можно указать фактическую стоимость. */
 export async function closeItemAction(
   id: string,
-  actualCost?: string,
+  formData?: FormData,
 ): Promise<ActionResult> {
   const supabase = createClient();
   const {
@@ -198,7 +202,7 @@ export async function closeItemAction(
     completed_at: new Date().toISOString(),
   };
 
-  const raw = (actualCost ?? "").trim().replace(",", ".");
+  const raw = (formData ? String(formData.get("actual_cost") ?? "") : "").trim().replace(",", ".");
   if (raw) {
     if ((item as Item).type !== "purchase")
       return { error: "Фактическая стоимость указывается только для покупки" };
@@ -213,6 +217,8 @@ export async function closeItemAction(
 
   revalidatePath("/");
   revalidatePath(`/items/${id}`);
+  revalidatePath("/today");
+  revalidatePath("/load");
   return {};
 }
 
@@ -243,5 +249,7 @@ export async function deleteItemAction(id: string): Promise<ActionResult> {
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/today");
+  revalidatePath("/load");
   return {};
 }

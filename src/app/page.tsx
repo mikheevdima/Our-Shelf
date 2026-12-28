@@ -6,16 +6,38 @@ import { QuickAddForm } from "@/components/shelf/QuickAddForm";
 import { ShelfClient } from "@/components/shelf/ShelfClient";
 import type { Item } from "@/types";
 
-export default async function ShelfPage() {
+const PAGE_SIZE = 30;
+
+export default async function ShelfPage({
+  searchParams,
+}: {
+  searchParams: { all?: string; page?: string };
+}) {
   const supabase = createClient();
   const { family, members } = await requireFamily();
 
-  const { data: items } = await supabase
+  const showAll = searchParams.all === "1";
+  const page = Math.max(1, Number(searchParams.page) || 1);
+
+  const query = supabase
     .from("items")
-    .select("*")
+    .select(
+      "id,title,type,status,created_by,assignee_id,due_at,category,estimated_cost,actual_cost,effort_minutes,created_at,updated_at,completed_at",
+      { count: "exact" },
+    )
     .neq("status", "archived")
     .order("due_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
+
+  if (!showAll) {
+    query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  }
+
+  const { data: items, count } = await query;
+
+  const total = count ?? 0;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const hasMore = !showAll && page < totalPages;
 
   return (
     <div className="flex flex-col gap-4">
@@ -29,6 +51,38 @@ export default async function ShelfPage() {
       <QuickAddForm />
 
       <ShelfClient items={(items ?? []) as Item[]} members={members} />
+
+      {!showAll && total > PAGE_SIZE && (
+        <p className="text-center text-xs text-shelf-muted">
+          Показано {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} из{" "}
+          {total}
+        </p>
+      )}
+
+      {hasMore && (
+        <div className="flex justify-center gap-3">
+          <Link
+            href={`/?page=${page + 1}`}
+            className="btn-secondary text-sm"
+          >
+            Показать ещё ({Math.min(PAGE_SIZE, total - page * PAGE_SIZE)})
+          </Link>
+          <Link
+            href="/?all=1"
+            className="btn-secondary text-sm"
+          >
+            Показать все
+          </Link>
+        </div>
+      )}
+
+      {showAll && total > PAGE_SIZE && (
+        <div className="text-center">
+          <Link href="/" className="text-sm text-shelf-accent underline">
+            Показать первые {PAGE_SIZE}
+          </Link>
+        </div>
+      )}
 
       <footer className="mt-4 flex items-center justify-between border-t border-shelf-line pt-4">
         <Link href="/family" className="text-sm text-shelf-accent underline">

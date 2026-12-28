@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { friendlySupabaseError } from "@/lib/errors";
 
 type Mode = "login" | "signup" | "reset";
 
@@ -41,7 +42,7 @@ export function AuthForm() {
         redirectTo: `${location.origin}/auth/callback?next=/reset-password`,
       });
       if (error) {
-        setError(friendlyError(error.message));
+        setError(friendlySupabaseError(error.message));
       } else {
         // Нейтрально: не раскрываем, зарегистрирован ли адрес.
         setNotice(
@@ -57,7 +58,7 @@ export function AuthForm() {
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword(credentials);
       if (error) {
-        setError(friendlyError(error.message));
+        setError(friendlySupabaseError(error.message));
       } else {
         router.push("/");
         router.refresh();
@@ -71,7 +72,7 @@ export function AuthForm() {
       }
       const { data, error } = await supabase.auth.signUp(credentials);
       if (error) {
-        setError(friendlyError(error.message));
+        setError(friendlySupabaseError(error.message));
       } else if (!data.session) {
         // Confirm email в Supabase всё ещё включён: сессии нет, нужно письмо.
         setNotice(
@@ -180,14 +181,4 @@ export function AuthForm() {
   );
 }
 
-function friendlyError(message: string): string {
-  if (message.includes("Invalid login credentials"))
-    return "Неверный email или пароль";
-  if (message.includes("already registered") || message.includes("already been registered"))
-    return "Не удалось создать аккаунт. Попробуйте войти или использовать другой email";
-  if (message.includes("at least 6"))
-    return "Пароль должен быть не короче 6 символов";
-  if (message.includes("rate limit") || message.includes("too many"))
-    return "Слишком много попыток — подождите немного";
-  return message;
-}
+

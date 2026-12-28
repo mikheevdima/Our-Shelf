@@ -16,7 +16,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   // Навигация не нужна на экранах входа и онбординга
-  if (pathname.startsWith("/login") || pathname.startsWith("/onboarding")) {
+  if (pathname.startsWith("/login") || pathname.startsWith("/onboarding") || pathname.startsWith("/reset-password")) {
     return null;
   }
 

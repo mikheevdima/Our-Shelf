@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { friendlySupabaseError } from "@/lib/errors";
 
 /**
  * Установка нового пароля по recovery-сессии (после клика по ссылке из письма).
@@ -28,7 +29,7 @@ export function ResetPasswordForm() {
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      setError(friendlyError(error.message));
+      setError(friendlySupabaseError(error.message));
     } else {
       router.push("/");
       router.refresh();
@@ -61,14 +62,4 @@ export function ResetPasswordForm() {
       </Link>
     </form>
   );
-}
-
-function friendlyError(message: string): string {
-  if (message.includes("session") || message.includes("expired") || message.includes("invalid"))
-    return "Ссылка сброса недействительна или истекла. Запросите новую на странице входа.";
-  if (message.includes("at least 6"))
-    return "Пароль должен быть не короче 6 символов";
-  if (message.includes("same password") || message.includes("different from"))
-    return "Новый пароль должен отличаться от старого";
-  return message;
 }
