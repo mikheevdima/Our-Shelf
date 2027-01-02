@@ -5,6 +5,9 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { QuickAddForm } from "@/components/shelf/QuickAddForm";
 import { ShelfClient } from "@/components/shelf/ShelfClient";
 import { withAssignees } from "@/lib/items";
+import { AvatarStack } from "@/components/ui/Avatar";
+import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { Item } from "@/types";
 
 const PAGE_SIZE = 30;
@@ -46,55 +49,76 @@ export default async function ShelfPage({
   const hasMore = !showAll && page < totalPages;
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-baseline justify-between gap-2">
-        <h1 className="min-w-0 truncate text-xl font-bold">{family.name}</h1>
-        <span className="shrink-0 text-xs text-shelf-muted">
-          участников: {members.length}
-        </span>
-      </header>
+    <div className="flex flex-col gap-6 sm:gap-7">
+      <div className="page-enter">
+        <PageHeader
+          eyebrow="Наша полка"
+          title={family.name}
+          description="Покупки, задачи и события семьи — в одном спокойном списке."
+          actions={
+            <div className="inline-flex items-center gap-3 rounded-full border border-shelf-line/70 bg-shelf-card/70 py-1.5 pl-1.5 pr-4 shadow-soft backdrop-blur">
+              <AvatarStack members={members} />
+              <span className="text-xs font-medium text-shelf-muted">
+                В семье:{" "}
+                <span className="font-bold text-shelf-ink">
+                  {members.length}
+                </span>
+              </span>
+            </div>
+          }
+        />
+      </div>
 
       <QuickAddForm />
 
-      <ShelfClient items={itemsWithAssignees} members={members} />
+      <div className="page-enter-delayed flex flex-col gap-4">
+        <ShelfClient items={itemsWithAssignees} members={members} />
 
-      {!showAll && total > PAGE_SIZE && (
-        <p className="text-center text-xs text-shelf-muted">
-          Показано {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} из{" "}
-          {total}
-        </p>
-      )}
+        <div className="flex flex-col items-center gap-3">
+          {!showAll && total > PAGE_SIZE && (
+            <p className="text-xs text-shelf-muted">
+              Показано {(page - 1) * PAGE_SIZE + 1}–
+              {Math.min(page * PAGE_SIZE, total)} из {total}
+            </p>
+          )}
 
-      {hasMore && (
-        <div className="flex justify-center gap-3">
-          <Link
-            href={`/?page=${page + 1}`}
-            className="btn-secondary text-sm"
-          >
-            Показать ещё ({Math.min(PAGE_SIZE, total - page * PAGE_SIZE)})
-          </Link>
-          <Link
-            href="/?all=1"
-            className="btn-secondary text-sm"
-          >
-            Показать все
-          </Link>
+          {hasMore && (
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link
+                href={`/?page=${page + 1}`}
+                className="btn-secondary text-xs"
+              >
+                Показать ещё (
+                {Math.min(PAGE_SIZE, total - page * PAGE_SIZE)})
+              </Link>
+              <Link href="/?all=1" className="btn-secondary text-xs">
+                Показать все
+              </Link>
+            </div>
+          )}
+
+          {showAll && total > PAGE_SIZE && (
+            <Link
+              href="/"
+              className="text-xs font-semibold text-shelf-accent underline decoration-shelf-accent/30 underline-offset-4 transition hover:text-shelf-accent-hover"
+            >
+              Показать первые {PAGE_SIZE}
+            </Link>
+          )}
         </div>
-      )}
+      </div>
 
-      {showAll && total > PAGE_SIZE && (
-        <div className="text-center">
-          <Link href="/" className="text-sm text-shelf-accent underline">
-            Показать первые {PAGE_SIZE}
-          </Link>
-        </div>
-      )}
-
-      <footer className="mt-4 flex items-center justify-between border-t border-shelf-line pt-4">
-        <Link href="/family" className="text-sm text-shelf-accent underline">
+      <footer className="mt-1 flex flex-col-reverse items-stretch gap-3 border-t border-shelf-line/80 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <Link
+          href="/family"
+          className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-shelf-accent transition hover:text-shelf-accent-hover sm:justify-start"
+        >
+          <Icon name="users" className="h-4 w-4" />
           Настройки семьи
         </Link>
-        <LogoutButton />
+        <div className="flex justify-center sm:justify-end">
+          <LogoutButton className="w-full text-xs sm:w-auto" />
+        </div>
       </footer>
     </div>
   );

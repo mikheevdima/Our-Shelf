@@ -2,12 +2,13 @@ import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
 import { LoadClient } from "@/components/load/LoadClient";
 import { withAssignees } from "@/lib/items";
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { Item } from "@/types";
 
 export const metadata = { title: "Нагрузка — Наша полка" };
 
 export default async function LoadPage() {
-  const { family, members, me } = await requireFamily();
+  const { members, me } = await requireFamily();
   const supabase = createClient();
 
   const { data: items } = await supabase
@@ -21,11 +22,14 @@ export default async function LoadPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-xl font-bold">Нагрузка</h1>
-        <p className="mt-0.5 text-xs text-shelf-muted">{family.name}</p>
-      </header>
+    <div className="flex flex-col gap-6 sm:gap-7">
+      <div className="page-enter">
+        <PageHeader
+          eyebrow="Распределение дел"
+          title="Нагрузка"
+          description="Сколько открытых дел у каждого участника семьи прямо сейчас."
+        />
+      </div>
       <LoadClient items={itemsWithAssignees} members={members} meId={me.id} />
     </div>
   );

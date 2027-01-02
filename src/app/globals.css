@@ -3,37 +3,107 @@
 @tailwind utilities;
 
 /*
- * Семантические палитры темы (docs/spec.md, разделы 13.5–13.6).
+ * Семантические палитры темы (docs/spec.md, раздел 13).
  * data-theme на <html> выставляет блокирующий inline-скрипт из layout.tsx
  * до первой отрисовки. Без атрибута (SSR-разметка, JS недоступен) действует
  * светлая палитра из :root.
+ *
+ * Значения — RGB-каналы без rgb(): их подставляет Tailwind через
+ * rgb(var(--color-*) / <alpha-value>), поэтому работают все модификаторы
+ * прозрачности (bg-shelf-card/80, ring-shelf-accent/20 и т. д.).
  */
 :root,
 [data-theme="light"] {
-  --color-bg: #faf9f7;
-  --color-card: #ffffff;
-  --color-line: #e7e5e0;
-  --color-control: #8a857c;
-  --color-ink: #1c1b18;
-  --color-muted: #6f6b62;
-  --color-accent: #7a5c3e;
-  --color-danger: #b3402f;
-  --color-ok: #3f7d4f;
-  --color-on-solid: #ffffff;
+  --color-bg: 246 243 236;
+  --color-bg-strong: 237 232 221;
+  --color-card: 255 255 255;
+  --color-line: 232 226 215;
+  --color-control: 140 133 120;
+  --color-ink: 30 42 36;
+  --color-muted: 100 107 98;
+  --color-accent: 46 91 75;
+  --color-accent-hover: 35 72 59;
+  --color-accent-solid: 46 91 75;
+  --color-accent-strong: 35 72 59;
+  --color-accent-soft: 231 240 234;
+  --color-accent-grad: 121 165 144;
+  --color-accent-glow: 143 179 163;
+  --color-on-accent: 255 255 255;
+  --color-on-solid: 255 255 255;
+  --color-inverse: 255 255 255;
+  --color-clay: 201 111 63;
+  --color-clay-ink: 154 78 43;
+  --color-clay-soft: 251 236 227;
+  --color-danger: 180 69 53;
+  --color-danger-solid: 180 69 53;
+  --color-danger-strong: 149 55 39;
+  --color-danger-soft: 251 234 230;
+  --color-danger-light: 255 213 204;
+  --color-ok: 54 115 79;
+  --color-ok-soft: 232 242 236;
+  --color-blue: 71 110 137;
+  --color-blue-soft: 234 241 246;
+  --color-gold: 138 100 27;
+  --color-gold-soft: 249 241 222;
+  --color-gold-light: 245 215 168;
+  --color-violet: 91 75 138;
+  --color-violet-soft: 237 231 246;
+  --color-sidebar: 251 249 244;
+  --color-blob-1: 220 233 220;
+  --color-blob-2: 248 226 211;
+  --color-blob-3: 239 231 214;
+  --shadow-soft: 0 1px 2px rgba(30, 42, 36, 0.03),
+    0 10px 28px -20px rgba(30, 42, 36, 0.28);
+  --shadow-card: 0 1px 2px rgba(30, 42, 36, 0.03),
+    0 22px 48px -32px rgba(30, 42, 36, 0.3);
+  --shadow-lift: 0 18px 40px -18px rgba(30, 42, 36, 0.35);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --color-bg: #1a1917;
-  --color-card: #252320;
-  --color-line: #3a3732;
-  --color-control: #7d7970;
-  --color-ink: #e8e6e1;
-  --color-muted: #a09d96;
-  --color-accent: #c4a07a;
-  --color-danger: #e07060;
-  --color-ok: #5fa870;
-  --color-on-solid: #1a1917;
+  --color-bg: 18 25 21;
+  --color-bg-strong: 30 43 36;
+  --color-card: 24 35 29;
+  --color-line: 43 58 49;
+  --color-control: 124 137 128;
+  --color-ink: 238 242 237;
+  --color-muted: 165 176 167;
+  --color-accent: 137 194 174;
+  --color-accent-hover: 178 223 208;
+  --color-accent-solid: 43 86 71;
+  --color-accent-strong: 35 73 60;
+  --color-accent-soft: 31 53 44;
+  --color-accent-grad: 63 120 100;
+  --color-accent-glow: 111 163 143;
+  --color-on-accent: 244 247 242;
+  --color-on-solid: 244 247 242;
+  --color-inverse: 18 25 21;
+  --color-clay: 240 160 113;
+  --color-clay-ink: 240 160 113;
+  --color-clay-soft: 58 42 32;
+  --color-danger: 255 157 141;
+  --color-danger-solid: 173 74 58;
+  --color-danger-strong: 149 55 39;
+  --color-danger-soft: 58 33 29;
+  --color-danger-light: 255 213 204;
+  --color-ok: 123 204 155;
+  --color-ok-soft: 29 51 39;
+  --color-blue: 138 183 213;
+  --color-blue-soft: 29 44 55;
+  --color-gold: 224 183 102;
+  --color-gold-soft: 51 43 24;
+  --color-gold-light: 245 215 168;
+  --color-violet: 190 173 234;
+  --color-violet-soft: 45 38 60;
+  --color-sidebar: 18 26 22;
+  --color-blob-1: 43 82 68;
+  --color-blob-2: 88 58 44;
+  --color-blob-3: 70 64 45;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 10px 28px -20px rgba(0, 0, 0, 0.6);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 22px 48px -32px rgba(0, 0, 0, 0.65);
+  --shadow-lift: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
   color-scheme: dark;
 }
 
@@ -42,35 +112,103 @@ body {
   height: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  @apply bg-shelf-bg text-shelf-ink antialiased;
+  @apply bg-shelf-bg font-sans text-shelf-ink antialiased;
 }
 
-/* Общие элементы карточек и форм (мобильный first) */
-.card {
-  @apply rounded-xl border border-shelf-line bg-shelf-card p-4;
+::selection {
+  @apply bg-shelf-accent/20 text-shelf-ink;
 }
 
-.input {
-  @apply w-full rounded-lg border border-shelf-control bg-shelf-card px-3 py-2 text-[15px] text-shelf-ink outline-none placeholder:text-shelf-muted focus:border-shelf-accent;
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
 }
 
-.btn {
-  @apply inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50;
+@layer components {
+  /* Общие элементы карточек и форм (мобильный first) */
+  .card {
+    @apply rounded-3xl border border-shelf-line/80 bg-shelf-card p-5 shadow-card;
+  }
+
+  .card-muted {
+    @apply rounded-3xl border border-shelf-line/80 bg-shelf-card/55 p-4 backdrop-blur-sm;
+  }
+
+  .input {
+    @apply w-full rounded-2xl border border-shelf-control bg-shelf-card/90 px-4 py-3 text-[15px] text-shelf-ink outline-none transition placeholder:text-shelf-muted focus:border-shelf-accent focus:ring-4 focus:ring-shelf-accent/10;
+  }
+
+  .field-label {
+    @apply text-xs font-semibold text-shelf-muted;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-shelf-accent/20;
+  }
+
+  .btn-primary {
+    @apply btn bg-shelf-accent-solid text-shelf-on-solid shadow-[0_10px_24px_-14px_rgba(46,91,75,0.9)] hover:bg-shelf-accent-strong;
+  }
+
+  .btn-secondary {
+    @apply btn border border-shelf-control bg-shelf-card text-shelf-ink hover:border-shelf-accent/25 hover:bg-shelf-accent-soft/60;
+  }
+
+  .btn-ghost {
+    @apply btn text-shelf-muted hover:bg-shelf-bg-strong/70 hover:text-shelf-ink;
+  }
+
+  .btn-danger {
+    @apply btn bg-shelf-danger-solid text-shelf-on-solid hover:bg-shelf-danger-strong;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.2em] text-shelf-muted;
+  }
+
+  .surface-link {
+    @apply transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-shelf-accent/20;
+  }
 }
 
-.btn-primary {
-  @apply btn bg-shelf-accent text-shelf-on-solid hover:opacity-90;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.btn-secondary {
-  @apply btn border border-shelf-control bg-shelf-card text-shelf-ink hover:bg-shelf-bg;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-.btn-danger {
-  @apply btn bg-shelf-danger text-shelf-on-solid hover:opacity-90;
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: page-enter 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .page-enter-delayed {
+    animation: page-enter 0.55s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
 }
 
-.badge {
-  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

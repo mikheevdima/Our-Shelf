@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/lora";
+import "@fontsource-variable/manrope";
 import "./globals.css";
-import { BottomNav } from "@/components/BottomNav";
+import { AppShell } from "@/components/layout/AppShell";
 import { ThemeSync } from "@/components/theme/ThemeSync";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
@@ -23,8 +25,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf9f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1917" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f3ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#121915" },
   ],
 };
 
@@ -40,11 +42,10 @@ export default function RootLayout({
             и выставляет data-theme до первой отрисовки — без вспышки светлой темы. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="mx-auto flex min-h-screen w-full max-w-md flex-col">
+      <body className="min-h-screen w-full">
         {/* Подписка на тему на всё время жизни документа (matchMedia, storage). */}
         <ThemeSync />
-        <main className="flex-1 px-4 pb-24 pt-4">{children}</main>
-        <BottomNav />
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
