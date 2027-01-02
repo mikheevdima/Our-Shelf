@@ -40,19 +40,42 @@ export function TodayClient({
 
   const { todayEnd, weekEnd } = todayWindow(now);
 
-  const overdue = items.filter((i) => {
+  // «Сегодня» показывает только активные дела (серверный фильтр продублирован,
+  // чтобы закрытые и архивные не попали в группы при иных входных данных).
+  const activeItems = items.filter(
+    (i) =>
+      i.status === "new" || i.status === "planned" || i.status === "in_progress",
+  );
+
+  const isOverdue = (i: Item) => {
     const t = dueTime(i);
     return t != null && t < now;
-  });
-  const today = items.filter((i) => {
+  };
+  const isToday = (i: Item) => {
     const t = dueTime(i);
     return t != null && t >= now && t < todayEnd;
-  });
-  const week = items.filter((i) => {
+  };
+  const isThisWeek = (i: Item) => {
     const t = dueTime(i);
     return t != null && t >= todayEnd && t < weekEnd;
-  });
-  const noDueCount = items.filter((i) => i.due_at == null).length;
+  };
+
+  // Просрочка/сегодня/неделя считаются по всем активным делам — для сводки.
+  const overdueAll = activeItems.filter(isOverdue);
+  const todayAll = activeItems.filter(isToday);
+  const weekAll = activeItems.filter(isThisWeek);
+
+  // Срочные активные дела (включая дела без срока) — в закреплённом блоке
+  // «Срочно» над временны́ми группами; в остальных группах их нет.
+  const urgent = activeItems.filter((i) => i.is_urgent);
+  const overdue = overdueAll.filter((i) => !i.is_urgent);
+  const today = todayAll.filter((i) => !i.is_urgent);
+  const week = weekAll.filter((i) => !i.is_urgent);
+
+  // В счётчике — только несрочные дела без срока: срочные уже видны в «Срочно».
+  const noDueCount = activeItems.filter(
+    (i) => !i.is_urgent && i.due_at == null,
+  ).length;
 
   const groups: {
     title: string;
@@ -61,6 +84,7 @@ export function TodayClient({
     withTime?: boolean;
     tone: "danger" | "accent" | "blue";
   }[] = [
+    { title: "Срочно", items: urgent, tone: "danger" },
     { title: "Просрочено", items: overdue, danger: true, withTime: true, tone: "danger" },
     { title: "На сегодня", items: today, withTime: true, tone: "accent" },
     { title: "Ближайшие 7 дней", items: week, tone: "blue" },
@@ -76,7 +100,7 @@ export function TodayClient({
   const stats = [
     {
       label: "Просрочено",
-      count: overdue.length,
+      count: overdueAll.length,
       icon: "alertCircle" as const,
       card: "border-shelf-danger/10 bg-shelf-danger-soft",
       labelClass: "text-shelf-danger",
@@ -85,7 +109,7 @@ export function TodayClient({
     },
     {
       label: "Сегодня",
-      count: today.length,
+      count: todayAll.length,
       icon: "calendar" as const,
       card: "border-shelf-accent/10 bg-shelf-accent-soft",
       labelClass: "text-shelf-accent",
@@ -94,7 +118,7 @@ export function TodayClient({
     },
     {
       label: "На неделе",
-      count: week.length,
+      count: weekAll.length,
       icon: "clock" as const,
       card: "border-shelf-blue/10 bg-shelf-blue-soft",
       labelClass: "text-shelf-blue",
@@ -179,8 +203,8 @@ export function TodayClient({
                       <ItemRow
                         item={item}
                         members={members}
-                        danger={g.danger}
-                        withTime={g.withTime}
+                        danger={g.danger || isOverdue(item)}
+                        withTime={g.withTime || isOverdue(item) || isToday(item)}
                       />
                     </li>
                   ))}

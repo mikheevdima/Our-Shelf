@@ -148,7 +148,7 @@ export function ItemCardForm({
           <SectionTitle
             icon="sliders"
             title="Параметры"
-            hint="Тип, статус, срок и стоимость."
+            hint="Тип, статус, срочность, срок и стоимость."
           />
 
           <div className="grid grid-cols-2 gap-3">
@@ -184,6 +184,58 @@ export function ItemCardForm({
                     </option>
                   ))}
               </select>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-shelf-line/70 bg-shelf-bg/45 p-3.5 sm:p-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-shelf-danger-soft text-shelf-danger"
+              >
+                <Icon name="alertCircle" className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <label
+                  htmlFor="item-is-urgent"
+                  className="block cursor-pointer text-sm font-semibold text-shelf-ink"
+                >
+                  Срочное дело
+                </label>
+                <p
+                  id="item-is-urgent-hint"
+                  className="mt-0.5 text-xs leading-relaxed text-shelf-muted"
+                >
+                  Закрепить в блоке «Срочно» над остальными делами на «Полке»
+                  и «Сегодня».
+                </p>
+              </div>
+            </div>
+            <label
+              htmlFor="item-is-urgent"
+              className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center"
+            >
+              <input
+                type="hidden"
+                name="is_urgent_present"
+                value="1"
+              />
+              <input
+                id="item-is-urgent"
+                type="checkbox"
+                name="is_urgent"
+                defaultChecked={item.is_urgent}
+                aria-describedby="item-is-urgent-hint"
+                className="peer sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className="h-6 w-11 rounded-full border border-shelf-control bg-shelf-bg-strong transition peer-checked:border-shelf-danger-solid peer-checked:bg-shelf-danger-solid peer-focus-visible:ring-4 peer-focus-visible:ring-shelf-danger/25 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-shelf-card"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full bg-shelf-muted shadow-soft transition peer-checked:translate-x-5 peer-checked:bg-shelf-on-solid"
+              />
             </label>
           </div>
 

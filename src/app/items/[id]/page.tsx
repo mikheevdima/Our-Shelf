@@ -24,7 +24,7 @@ export default async function ItemPage({
 
   const { data } = await supabase
     .from("items")
-    .select("*")
+    .select("id,family_id,title,note,type,status,is_urgent,created_by,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at")
     .eq("id", params.id)
     .maybeSingle();
   if (!data) notFound();

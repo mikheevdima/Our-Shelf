@@ -98,13 +98,23 @@ export function ShelfClient({
   const isOverdue = (i: Item) =>
     isOpen(i) && i.due_at != null && Date.parse(i.due_at) < now;
 
-  const overdue = filtered.filter(isOverdue);
-  const fresh = filtered.filter((i) => i.status === "new" && !isOverdue(i));
+  // Срочные дела выносятся в отдельный закреплённый блок над всеми группами.
+  // В статусных группах они не дублируются; счётчики статусов выше их учитывают.
+  const urgent = filtered.filter(
+    (i) => i.is_urgent && i.status !== "archived",
+  );
+  const overdue = filtered.filter((i) => !i.is_urgent && isOverdue(i));
+  const fresh = filtered.filter(
+    (i) => !i.is_urgent && i.status === "new" && !isOverdue(i),
+  );
   const inWork = filtered.filter(
     (i) =>
+      !i.is_urgent &&
       (i.status === "planned" || i.status === "in_progress") && !isOverdue(i),
   );
-  const done = filtered.filter((i) => i.status === "done");
+  const done = filtered.filter(
+    (i) => !i.is_urgent && i.status === "done",
+  );
 
   const groups: {
     title: string;
@@ -112,6 +122,7 @@ export function ShelfClient({
     danger?: boolean;
     tone: (typeof GROUP_TONES)[keyof typeof GROUP_TONES];
   }[] = [
+    { title: "Срочно", items: urgent, danger: true, tone: GROUP_TONES.danger },
     { title: "Просрочено", items: overdue, danger: true, tone: GROUP_TONES.danger },
     { title: "Новые", items: fresh, tone: GROUP_TONES.accent },
     { title: "В работе", items: inWork, tone: GROUP_TONES.blue },

@@ -27,6 +27,7 @@ export interface Item {
   note: string | null;
   type: ItemType;
   status: ItemStatus;
+  is_urgent: boolean;
   created_by: string;
   assignee_ids: string[];
   due_at: string | null;

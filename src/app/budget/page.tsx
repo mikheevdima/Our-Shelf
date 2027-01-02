@@ -17,7 +17,7 @@ export default async function BudgetPage() {
     supabase.from("budget_limits").select("*").order("category"),
     supabase
       .from("items")
-      .select("id,title,type,status,created_by,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at")
+      .select("id,title,type,status,is_urgent,created_by,due_at,category,estimated_cost,actual_cost,created_at,updated_at,completed_at")
       .eq("type", "purchase")
       .in("status", ["done", "archived"])
       .not("actual_cost", "is", null)

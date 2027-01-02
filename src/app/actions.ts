@@ -105,6 +105,12 @@ export async function updateItemAction(
     }
   }
 
+  // Срочность меняется только из карточки: скрытый маркер подтверждает,
+  // что секция «Параметры» была в форме (иначе частичное сохранение не тронет флаг).
+  if (formData.has("is_urgent_present")) {
+    patch.is_urgent = formData.get("is_urgent") === "on";
+  }
+
   if (formData.has("due_at")) {
     const raw = String(formData.get("due_at") ?? "");
     if (raw) {

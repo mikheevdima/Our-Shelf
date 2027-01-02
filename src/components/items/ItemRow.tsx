@@ -33,15 +33,25 @@ export function ItemRow({
       className={clsx(
         "surface-link group flex gap-3 rounded-[1.5rem] border bg-shelf-card p-4 shadow-soft hover:-translate-y-0.5 hover:border-shelf-accent/20 hover:shadow-lift",
         danger ? "border-shelf-danger/25" : "border-shelf-line/70",
+        item.is_urgent &&
+          "border-l-[3px] border-l-shelf-danger hover:border-l-shelf-danger",
       )}
     >
       <ItemTypeIcon type={item.type} size="sm" className="mt-0.5" />
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-shelf-muted">
-            {itemTypeLabel(item.type)}
-          </span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-shelf-muted">
+              {itemTypeLabel(item.type)}
+            </span>
+            {item.is_urgent && (
+              <span className="badge shrink-0 gap-1 whitespace-nowrap bg-shelf-danger-soft text-shelf-danger">
+                <Icon name="alertCircle" className="h-3 w-3 shrink-0" />
+                Срочно
+              </span>
+            )}
+          </div>
           <ItemStatusBadge status={item.status} />
         </div>
 
